@@ -82,6 +82,10 @@ describe("formatMoneyCompact", () => {
   });
 
   it("is locale-aware", () => {
-    expect(formatMoneyCompact(money(14_200_000_00n), { locale: "en-GB" })).toBe("US$14.2M");
+    // en-GB's compact suffix casing ("M" vs "m") varies across ICU versions,
+    // so assert the locale-dependent currency prefix and digits only.
+    expect(formatMoneyCompact(money(14_200_000_00n), { locale: "en-GB" })).toMatch(
+      /^US\$14\.2[Mm]$/,
+    );
   });
 });
