@@ -10,6 +10,19 @@ export default defineConfig({
       "app/**/*.test.{ts,tsx}",
       "components/**/*.test.{ts,tsx}",
     ],
+    coverage: {
+      provider: "v8",
+      // lib/money is the credibility core: it must stay at 100%. Other
+      // directories opt in as they grow their own suites.
+      include: ["lib/money/**/*.ts"],
+      exclude: ["lib/money/**/*.test.ts"],
+      thresholds: {
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100,
+      },
+    },
   },
   resolve: {
     alias: {
