@@ -17,6 +17,8 @@ import { AsOf } from "@/components/as-of";
 import { CashChart, CashChartSkeleton, type CashPoint } from "@/components/cash-chart";
 import { MoneyText } from "@/components/money-text";
 import { StatCard, StatCardSkeleton } from "@/components/stat-card";
+import { YieldLostCounter } from "@/components/yield-lost-counter";
+import { YourNumber } from "@/components/your-number";
 import { useLedger } from "@/components/use-ledger";
 import {
   useRatesFreshness,
@@ -31,6 +33,14 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  CHECKING_APY_PCT,
+  dailyAccountBalances,
+  monthToDateWindow,
+  thirteenWeekBillYield,
+  trailingYearWindow,
+  yieldLost,
+} from "@/lib/analysis";
+import {
   ACCOUNTS,
   INTERNAL_ACCOUNT_IDS,
   selectBalances,
@@ -38,7 +48,7 @@ import {
   type JournalEntry,
   type SeedRates,
 } from "@/lib/ledger";
-import { addDays, easternDate } from "@/lib/ledger/calendar";
+import { addDays, easternDate, easternInstant } from "@/lib/ledger/calendar";
 
 /**
  * Total cash (all four internal accounts, treasury at cost — the journal's
@@ -85,10 +95,28 @@ export function Dashboard({
     const series = dailyCashSeries(state.entries);
     const total = series.length > 0 ? series[series.length - 1].cents : 0n;
     const thirtyDaysAgo = series.length > 31 ? series[series.length - 31].cents : null;
-    const treasury = selectTreasuryValue(state, easternDate(new Date()));
+    const todayET = easternDate(new Date());
+    const treasury = selectTreasuryValue(state, todayET);
     const openPositions = state.positions.filter((p) => p.status === "open").length;
-    return { balances, series, total, thirtyDaysAgo, treasury, openPositions };
-  }, [ready, state]);
+
+    // Yield lost: full days through yesterday are folded once here; the
+    // counter accrues today live on top (see YieldLostCounter).
+    const bill = thirteenWeekBillYield(rates.auctions);
+    const oppRates = { billYieldPct: bill.beyPct, checkingYieldPct: CHECKING_APY_PCT };
+    const operating = dailyAccountBalances(state.entries, "operating", todayET);
+    const yesterday = addDays(todayET, -1);
+    const throughYesterday = (window: { from: string; to: string }) =>
+      yieldLost(operating, oppRates, { from: window.from, to: yesterday });
+    const lost = {
+      mtdBaseCents: throughYesterday(monthToDateWindow(todayET)).lostCents,
+      trailingYearBaseCents: throughYesterday(trailingYearWindow(todayET)).lostCents,
+      balanceCents: operating.at(-1)?.cents ?? 0n,
+      dayStartMs: easternInstant(todayET, "00:00").getTime(),
+      rates: oppRates,
+      bill,
+    };
+    return { balances, series, total, thirtyDaysAgo, treasury, openPositions, lost };
+  }, [ready, state, rates.auctions]);
 
   const ratesSourceNote = (
     <p>
@@ -188,9 +216,12 @@ export function Dashboard({
         </CardContent>
       </Card>
 
-      {/* Reserved slot: the yield-lost counter lands here next. */}
-      <Card size="sm" className="border-dashed bg-transparent shadow-none ring-0 border">
-        <CardContent className="flex min-h-16 flex-col justify-center gap-1">
+      {/* The yield-lost counter: what this cash is forgoing, accruing live. */}
+      <Card size="sm">
+        <CardContent
+          className="flex min-h-16 flex-col justify-center gap-1"
+          data-testid="yield-lost-slot"
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-sm font-medium text-muted-foreground">
               Yield lost to idle cash
@@ -202,10 +233,37 @@ export function Dashboard({
               prefix="rates as of"
             />
           </div>
-          <p className="text-xs text-muted-foreground" data-testid="yield-lost-slot">
-            A live counter of the yield this cash is forgoing at today&apos;s
-            rates arrives in the next build.
-          </p>
+          {derived === null ? (
+            <>
+              <div className="flex h-9 items-center">
+                <Skeleton className="h-7 w-40" />
+              </div>
+              <div className="flex h-4 items-center">
+                <Skeleton className="h-3 w-64" />
+              </div>
+            </>
+          ) : (
+            <YieldLostCounter {...derived.lost} />
+          )}
+        </CardContent>
+      </Card>
+
+      {/* The share hook: the same math on the reader's own balance. */}
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle className="text-sm">What&apos;s YOUR number?</CardTitle>
+          <CardDescription>
+            The same math on your balance — share the damage
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {derived === null ? (
+            <div className="flex h-28 items-center">
+              <Skeleton className="h-20 w-full max-w-56" />
+            </div>
+          ) : (
+            <YourNumber bill={derived.lost.bill} />
+          )}
         </CardContent>
       </Card>
     </div>

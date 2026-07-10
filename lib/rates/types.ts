@@ -55,6 +55,18 @@ export interface YieldCurve {
   readonly points: readonly YieldCurvePoint[];
 }
 
+/**
+ * Trailing ~30 calendar days of observations per sparklined series, oldest
+ * first. Only business days appear (FRED publishes nothing on weekends and
+ * holidays); the newest entry matches the series' headline observation.
+ */
+export interface RateHistory {
+  readonly sofr: readonly RateObservation[];
+  readonly effectiveFedFunds: readonly RateObservation[];
+  readonly threeMonth: readonly RateObservation[];
+  readonly sixMonth: readonly RateObservation[];
+}
+
 /** The rate data itself, independent of how fresh it is. */
 export interface RatesData {
   readonly policy: {
@@ -69,6 +81,8 @@ export interface RatesData {
   /** Most recent auction per term, in {@link BILL_TERMS} order. */
   readonly auctions: readonly BillAuction[];
   readonly yieldCurve: YieldCurve;
+  /** 30-day observation history for the dashboard sparklines. */
+  readonly history: RateHistory;
 }
 
 /**

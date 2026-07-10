@@ -208,6 +208,7 @@ export function generateSeedData(
       applyLines(entry.lines);
     }
     auditInputs.push(...audit);
+    positions.push(...(result.value.positions ?? []));
   }
 
   function ctx(date: string, time: string, actor: string): TransferContext {

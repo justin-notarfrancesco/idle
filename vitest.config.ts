@@ -14,7 +14,12 @@ export default defineConfig({
       provider: "v8",
       // lib/money is the credibility core: it must stay at 100%. Other
       // directories opt in as they grow their own suites.
-      include: ["lib/money/**/*.ts", "lib/rates/**/*.ts", "lib/ledger/**/*.ts"],
+      include: [
+        "lib/money/**/*.ts",
+        "lib/rates/**/*.ts",
+        "lib/ledger/**/*.ts",
+        "lib/analysis/**/*.ts",
+      ],
       // lib/rates/index.ts is the "use cache" wrapper — it only runs inside
       // the Next.js runtime, so it is exercised by e2e, not unit tests.
       exclude: ["lib/**/*.test.ts", "lib/rates/index.ts"],
@@ -39,6 +44,14 @@ export default defineConfig({
           branches: 90,
           functions: 85,
           lines: 95,
+        },
+        // The opportunity-cost math is the product's headline claim — it
+        // holds the same bar as lib/money.
+        "lib/analysis/**/*.ts": {
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
         },
       },
     },

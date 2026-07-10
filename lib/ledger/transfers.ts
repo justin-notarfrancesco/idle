@@ -17,12 +17,14 @@
  * (`expectedSettlementDate`, a calendar date).
  */
 
-import { effectiveSettlementDate } from "@/lib/money";
+import { effectiveSettlementDate, formatCents } from "@/lib/money";
 import { ACCOUNTS, isInternalAccountId } from "./accounts";
-import { easternDate } from "./calendar";
+import { addDays, easternDate } from "./calendar";
 import { simpleEntry } from "./journal";
+import { TERM_DAYS } from "./tbills";
 import type {
   AuditEventInput,
+  TBillPosition,
   Transfer,
   TransferAction,
   TransferError,
@@ -32,6 +34,17 @@ import type {
 
 /** Same-day settlement cutoff for sweeps, ET wall clock. */
 export const SWEEP_CUTOFF_ET = "14:00";
+
+/**
+ * Above this amount a transfer needs a second pair of eyes: the actor who
+ * submitted it cannot also approve it ($100,000, in integer cents).
+ */
+export const DUAL_APPROVAL_THRESHOLD_CENTS = 100_000_00n;
+
+/** True when the transfer is large enough to require a second approver. */
+export function requiresSecondApprover(transfer: Transfer): boolean {
+  return transfer.amountCents > DUAL_APPROVAL_THRESHOLD_CENTS;
+}
 
 /** Terminal states: no action can leave them. */
 export const TERMINAL_TRANSFER_STATUSES: readonly TransferStatus[] = [
@@ -80,6 +93,8 @@ export interface TransferDraftInput {
   readonly toAccountId: string;
   readonly amountCents: bigint;
   readonly memo: string;
+  /** T-bill purchase intent; settlement opens the position. */
+  readonly bill?: Transfer["bill"];
 }
 
 /**
@@ -105,12 +120,19 @@ export function createTransferDraft(
       detail: `Transfer amount must be positive, got ${input.amountCents} cents`,
     });
   }
+  if (input.bill !== undefined && input.bill.faceValueCents <= input.amountCents) {
+    return err({
+      code: "invalid_amount",
+      detail: `A bill's face value must exceed its purchase price, got face ${input.bill.faceValueCents} for price ${input.amountCents} cents`,
+    });
+  }
   const transfer: Transfer = Object.freeze({
     id: input.id,
     fromAccountId: input.fromAccountId,
     toAccountId: input.toAccountId,
     amountCents: input.amountCents,
     memo: input.memo,
+    ...(input.bill !== undefined && { bill: Object.freeze({ ...input.bill }) }),
     status: "draft",
     createdAt: ctx.now.toISOString(),
   });
@@ -137,7 +159,11 @@ export function submitTransfer(
 ): TransferResult {
   const illegal = guard(transfer, "submit", "draft");
   if (illegal) return err(illegal);
-  const next = Object.freeze({ ...transfer, status: "pending_approval" as const });
+  const next = Object.freeze({
+    ...transfer,
+    status: "pending_approval" as const,
+    submittedBy: ctx.actor,
+  });
   return {
     ok: true,
     value: {
@@ -150,14 +176,35 @@ export function submitTransfer(
   };
 }
 
-/** pending_approval → approved */
+/**
+ * pending_approval → approved.
+ *
+ * Above {@link DUAL_APPROVAL_THRESHOLD_CENTS} the approver must differ from
+ * the submitter — a maker-checker control, enforced here so no UI can bypass
+ * it. At or below the threshold self-approval is allowed.
+ */
 export function approveTransfer(
   transfer: Transfer,
   ctx: TransferContext,
 ): TransferResult {
   const illegal = guard(transfer, "approve", "pending_approval");
   if (illegal) return err(illegal);
-  const next = Object.freeze({ ...transfer, status: "approved" as const });
+  if (
+    requiresSecondApprover(transfer) &&
+    transfer.submittedBy !== undefined &&
+    transfer.submittedBy === ctx.actor
+  ) {
+    return err({
+      code: "self_approval",
+      submittedBy: transfer.submittedBy,
+      thresholdCents: DUAL_APPROVAL_THRESHOLD_CENTS,
+    });
+  }
+  const next = Object.freeze({
+    ...transfer,
+    status: "approved" as const,
+    approvedBy: ctx.actor,
+  });
   return {
     ok: true,
     value: {
@@ -248,6 +295,11 @@ export function initiateTransfer(
  * Settlement cannot happen before `expectedSettlementDate` on the ET
  * calendar — attempting to settle early is a typed error, not an exception,
  * because the demo clock is user-driven.
+ *
+ * A transfer carrying a bill intent additionally opens the T-bill position on
+ * the settlement date: the purchase price is the cash that actually moved
+ * (`amountCents`, to the cent — never re-derived from the rate), and maturity
+ * counts from the day the money arrived, not the day the ladder was planned.
  */
 export function settleTransfer(
   transfer: Transfer,
@@ -283,13 +335,36 @@ export function settleTransfer(
     credit: transfer.fromAccountId,
     amountCents: transfer.amountCents,
   });
+  const positions: TBillPosition[] = [];
+  if (transfer.bill !== undefined) {
+    positions.push(
+      Object.freeze({
+        id: `tb:${transfer.id}`,
+        cusip: transfer.bill.cusip,
+        term: transfer.bill.term,
+        faceValueCents: transfer.bill.faceValueCents,
+        purchasePriceCents: transfer.amountCents,
+        purchaseDate: today,
+        maturityDate: addDays(today, TERM_DAYS[transfer.bill.term]),
+        discountRate: transfer.bill.discountRate,
+        investmentRate: transfer.bill.investmentRate,
+        status: "open" as const,
+      }),
+    );
+  }
   return {
     ok: true,
     value: {
       transfer: next,
       entries: [entry],
       audit: [
-        transitionAudit(next, ctx, `Transfer ${transfer.id} settled on ${today}`),
+        transitionAudit(
+          next,
+          ctx,
+          transfer.bill === undefined
+            ? `Transfer ${transfer.id} settled on ${today}`
+            : `Transfer ${transfer.id} settled on ${today}; opened ${transfer.bill.term} T-bill ${transfer.bill.cusip}, face ${formatCents(transfer.bill.faceValueCents)}`,
+        ),
         {
           timestamp: settledAt,
           actor: ctx.actor,
@@ -298,6 +373,7 @@ export function settleTransfer(
           refId: entry.id,
         },
       ],
+      positions,
     },
   };
 }

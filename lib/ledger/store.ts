@@ -15,9 +15,12 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
+import { formatCents } from "@/lib/money";
 import { deriveBalances } from "./accounts";
-import { appendAudit } from "./audit";
-import { tbillValueOn } from "./tbills";
+import { appendAudit, journalAudit } from "./audit";
+import { easternDate, easternInstant } from "./calendar";
+import { journalEntry } from "./journal";
+import { tbillInterest, tbillValueOn } from "./tbills";
 import {
   approveTransfer,
   createTransferDraft,
@@ -49,6 +52,19 @@ export interface LedgerData {
   readonly transfers: Readonly<Record<string, Transfer>>;
   readonly positions: readonly TBillPosition[];
   readonly nextTransferSeq: number;
+  /**
+   * The demo clock: how far ahead of the wall clock the simulation runs, in
+   * milliseconds. Zero until the user advances time; never negative — the
+   * demo can fast-forward through settlement days but never rewind through
+   * history it already wrote.
+   */
+  readonly clockOffsetMs: number;
+}
+
+/** What one `advanceClock` call actually processed, for the UI to narrate. */
+export interface ClockAdvanceReport {
+  readonly settledTransferIds: readonly string[];
+  readonly maturedPositionIds: readonly string[];
 }
 
 export interface TransferActionOptions {
@@ -70,6 +86,15 @@ export interface LedgerActions {
     action: TransferAction,
     options?: TransferActionOptions,
   ): TransferResult;
+  /**
+   * Move the demo clock forward by `msDelta` (clamped at 0 — time only runs
+   * one way) and process everything that became due: settle processing
+   * transfers whose settlement date arrived, then mature T-bill positions
+   * whose maturity date arrived — including positions opened by those very
+   * settlements. Events run in chronological order so the audit log reads
+   * like history, not like a batch job.
+   */
+  advanceClock(msDelta: number): ClockAdvanceReport;
 }
 
 export type LedgerStore = LedgerData & LedgerActions;
@@ -82,6 +107,7 @@ const EMPTY: LedgerData = {
   transfers: {},
   positions: [],
   nextTransferSeq: 1,
+  clockOffsetMs: 0,
 };
 
 const DEFAULT_ACTOR = "demo-user";
@@ -119,11 +145,15 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
       (set, get) => {
         function fold(result: TransferResult): TransferResult {
           if (!result.ok) return result;
-          const { transfer, entries, audit } = result.value;
+          const { transfer, entries, audit, positions } = result.value;
           set((state) => ({
             transfers: { ...state.transfers, [transfer.id]: transfer },
             entries: [...state.entries, ...entries],
             auditLog: appendAudit(state.auditLog, audit),
+            ...(positions !== undefined &&
+              positions.length > 0 && {
+                positions: [...state.positions, ...positions],
+              }),
           }));
           return result;
         }
@@ -149,6 +179,7 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
               transfers: data.transfers,
               positions: data.positions,
               nextTransferSeq: 1,
+              clockOffsetMs: 0,
             });
           },
 
@@ -188,11 +219,121 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
                 return fold(failTransfer(transfer, context, reason));
             }
           },
+
+          advanceClock(msDelta) {
+            const clockOffsetMs = get().clockOffsetMs + Math.max(0, msDelta);
+            set({ clockOffsetMs });
+            const now = new Date(Date.now() + clockOffsetMs);
+            const today = easternDate(now);
+            const settledTransferIds: string[] = [];
+            const maturedPositionIds: string[] = [];
+
+            // One due event at a time, earliest first, re-derived from fresh
+            // state each round: settling a bill transfer opens a position
+            // that may itself already be due to mature in the same jump.
+            for (;;) {
+              const state = get();
+              let next: { instant: Date; run: () => boolean } | null = null;
+              const consider = (instant: Date, run: () => boolean) => {
+                if (next === null || instant < next.instant) next = { instant, run };
+              };
+              // A past-day event gets its bank-day timestamp; a same-day one
+              // can't be stamped later than the clock we just advanced to.
+              const clamp = (date: string, hhmm: string): Date => {
+                const wallClock = easternInstant(date, hhmm);
+                return wallClock <= now ? wallClock : now;
+              };
+
+              for (const transfer of Object.values(state.transfers)) {
+                if (
+                  transfer.status !== "processing" ||
+                  transfer.expectedSettlementDate === undefined ||
+                  transfer.expectedSettlementDate > today
+                ) {
+                  continue;
+                }
+                const instant = clamp(transfer.expectedSettlementDate, "16:30");
+                consider(instant, () => {
+                  const result = fold(
+                    settleTransfer(transfer, { now: instant, actor: "system" }),
+                  );
+                  if (result.ok) settledTransferIds.push(transfer.id);
+                  return result.ok;
+                });
+              }
+
+              for (const position of state.positions) {
+                if (position.status !== "open" || position.maturityDate > today) {
+                  continue;
+                }
+                const instant = clamp(position.maturityDate, "09:05");
+                consider(instant, () => {
+                  const postedAt = instant.toISOString();
+                  const entry = journalEntry({
+                    id: `je:${position.id}:mature`,
+                    date: position.maturityDate,
+                    postedAt,
+                    description: `T-bill matured — ${position.term} ${position.cusip}, face ${formatCents(position.faceValueCents)} redeemed`,
+                    lines: [
+                      {
+                        accountId: "operating",
+                        direction: "debit",
+                        amountCents: position.faceValueCents,
+                      },
+                      {
+                        accountId: "treasury",
+                        direction: "credit",
+                        amountCents: position.purchasePriceCents,
+                      },
+                      {
+                        accountId: "ext:interest",
+                        direction: "credit",
+                        amountCents: tbillInterest(position),
+                      },
+                    ],
+                  });
+                  set((s) => ({
+                    entries: [...s.entries, entry],
+                    positions: s.positions.map((p) =>
+                      p.id === position.id
+                        ? Object.freeze({ ...p, status: "matured" as const })
+                        : p,
+                    ),
+                    auditLog: appendAudit(s.auditLog, [
+                      journalAudit({
+                        timestamp: postedAt,
+                        actor: "system",
+                        entryId: entry.id,
+                        description: entry.description,
+                      }),
+                    ]),
+                  }));
+                  maturedPositionIds.push(position.id);
+                  return true;
+                });
+              }
+
+              if (next === null) break;
+              const progressed = (next as { run: () => boolean }).run();
+              // Structurally unreachable (events are filtered to be legal),
+              // but a stuck event must not spin the loop forever.
+              if (!progressed) break;
+            }
+
+            return { settledTransferIds, maturedPositionIds };
+          },
         };
       },
       {
         name: options.name ?? "idle-ledger",
-        version: 1,
+        version: 2,
+        // v1 → v2 added the demo clock; older persisted ledgers start at
+        // real time. Anything else missing means a corrupt blob — reseed.
+        migrate: (persisted, version) => {
+          const state = persisted as LedgerData;
+          if (version < 2) return { ...state, clockOffsetMs: 0 };
+          return state;
+        },
         storage: createJSONStorage(() => options.storage ?? localStorage, {
           replacer,
           reviver,
@@ -205,6 +346,7 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
           transfers: state.transfers,
           positions: state.positions,
           nextTransferSeq: state.nextTransferSeq,
+          clockOffsetMs: state.clockOffsetMs,
         }),
         // Never hydrate during render (there is no localStorage on the
         // server); clients call useLedgerStore.persist.rehydrate() once.
@@ -229,6 +371,48 @@ export function selectBalances(state: LedgerData): Record<AccountId, bigint> {
  * unrealized accrual over cost. Matured positions are excluded — their value
  * already flowed back to Operating through the maturity entry.
  */
+/** The simulation's current instant: wall clock plus the demo offset. */
+export function demoNow(state: Pick<LedgerData, "clockOffsetMs">): Date {
+  return new Date(Date.now() + state.clockOffsetMs);
+}
+
+/** Something the demo clock will make happen when its date arrives. */
+export interface ClockEvent {
+  /** ISO date the event becomes due. */
+  readonly date: string;
+  readonly kind: "settlement" | "maturity";
+  /** Transfer or position id. */
+  readonly refId: string;
+}
+
+/**
+ * Every future settlement and maturity the clock can be advanced into,
+ * earliest first — the time-controls menu is rendered straight from this.
+ * Events whose date has already arrived sort first with today's date.
+ */
+export function selectClockSchedule(
+  state: Pick<LedgerData, "transfers" | "positions">,
+): readonly ClockEvent[] {
+  const events: ClockEvent[] = [];
+  for (const transfer of Object.values(state.transfers)) {
+    if (transfer.status === "processing" && transfer.expectedSettlementDate !== undefined) {
+      events.push({
+        date: transfer.expectedSettlementDate,
+        kind: "settlement",
+        refId: transfer.id,
+      });
+    }
+  }
+  for (const position of state.positions) {
+    if (position.status === "open") {
+      events.push({ date: position.maturityDate, kind: "maturity", refId: position.id });
+    }
+  }
+  return events.sort(
+    (a, b) => a.date.localeCompare(b.date) || a.refId.localeCompare(b.refId),
+  );
+}
+
 export function selectTreasuryValue(
   state: LedgerData,
   asOfDate: string,

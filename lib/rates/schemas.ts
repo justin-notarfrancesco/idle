@@ -105,6 +105,16 @@ export const yieldCurveSchema = z.object({
     .min(1),
 });
 
+/** A sparkline needs at least two points to draw a line. */
+const rateHistorySeriesSchema = z.array(rateObservationSchema).min(2);
+
+export const rateHistorySchema = z.object({
+  sofr: rateHistorySeriesSchema,
+  effectiveFedFunds: rateHistorySeriesSchema,
+  threeMonth: rateHistorySeriesSchema,
+  sixMonth: rateHistorySeriesSchema,
+});
+
 export const ratesDataSchema = z.object({
   policy: z.object({
     sofr: rateObservationSchema,
@@ -117,6 +127,7 @@ export const ratesDataSchema = z.object({
   mortgage30Year: rateObservationSchema,
   auctions: z.array(billAuctionSchema).min(1),
   yieldCurve: yieldCurveSchema,
+  history: rateHistorySchema,
 });
 
 /** snapshot.json: real captured rate data plus when it was captured. */

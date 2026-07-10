@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   FRED_MISSING_VALUE,
   FredError,
+  fetchFredRateHistory,
   fetchLatestFredRate,
+  fredObservationHistory,
   latestFredObservation,
 } from "./fred";
 import { fredObservationsResponseSchema } from "./schemas";
@@ -72,6 +74,71 @@ describe("latestFredObservation", () => {
       value: "3.58",
       asOf: "2026-07-08",
     });
+  });
+});
+
+describe("fredObservationHistory", () => {
+  const parsed = fredObservationsResponseSchema.parse(sofrFixture);
+
+  it("returns ascending history ending at the latest observation", () => {
+    const { latest, history } = fredObservationHistory(parsed.observations, "SOFR");
+    expect(latest).toEqual({ value: "3.58", asOf: "2026-07-08" });
+    expect(history.at(-1)).toEqual(latest);
+    expect(history[0]).toEqual({ value: "3.61", asOf: "2026-06-22" });
+    const dates = history.map((o) => o.asOf);
+    expect(dates).toEqual([...dates].sort());
+  });
+
+  it('drops "." holiday rows from the history', () => {
+    const { history } = fredObservationHistory(parsed.observations, "SOFR");
+    expect(history.some((o) => o.asOf === "2026-07-03")).toBe(false);
+    expect(history).toHaveLength(12); // 13 fixture rows, one of them "."
+  });
+
+  it("anchors the window to the latest observation's date, not the clock", () => {
+    const { history } = fredObservationHistory(parsed.observations, "SOFR", 3);
+    expect(history.map((o) => o.asOf)).toEqual(["2026-07-06", "2026-07-07", "2026-07-08"]);
+  });
+
+  it("normalizes values in the history", () => {
+    const { history } = fredObservationHistory(
+      [
+        { date: "2026-07-08", value: "3.5800" },
+        { date: "2026-07-07", value: "3.60" },
+      ],
+      "SOFR",
+    );
+    expect(history.map((o) => o.value)).toEqual(["3.6", "3.58"]);
+  });
+
+  it("throws when every observation is missing", () => {
+    expect(() => fredObservationHistory([{ date: "2026-07-03", value: "." }], "SOFR")).toThrow(
+      FredError,
+    );
+  });
+});
+
+describe("fetchFredRateHistory", () => {
+  it("makes one request and returns latest + history together", async () => {
+    const requests: URL[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      requests.push(new URL(input instanceof Request ? input.url : String(input)));
+      return new Response(JSON.stringify(sofrFixture), { status: 200 });
+    };
+
+    const series = await fetchFredRateHistory("SOFR", { apiKey: "test-key", fetchImpl });
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].searchParams.get("limit")).toBe("45");
+    expect(series.latest).toEqual({ value: "3.58", asOf: "2026-07-08" });
+    expect(series.history.length).toBeGreaterThan(2);
+  });
+
+  it("throws a FredError on HTTP errors", async () => {
+    const fetchImpl: typeof fetch = async () => new Response("nope", { status: 500 });
+    await expect(fetchFredRateHistory("SOFR", { apiKey: "k", fetchImpl })).rejects.toThrow(
+      FredError,
+    );
   });
 });
 

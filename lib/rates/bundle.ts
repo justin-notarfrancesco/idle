@@ -5,10 +5,15 @@
  * module stays cache-free so it is unit-testable.
  */
 
-import { FRED_SERIES, fetchLatestFredRate } from "./fred";
+import {
+  FRED_SERIES,
+  fetchFredRateHistory,
+  fetchLatestFredRate,
+  type FredSeriesHistory,
+} from "./fred";
 import { loadSnapshot } from "./snapshot";
 import { fetchRecentBillAuctions, fetchParYieldCurve } from "./treasury";
-import type { RatesBundle, RatesSource } from "./types";
+import type { RateHistory, RatesBundle, RatesSource } from "./types";
 
 export interface AssembleOptions {
   /** Defaults to `process.env.FRED_API_KEY`; FRED is skipped when absent. */
@@ -47,17 +52,28 @@ export async function assembleRatesBundle(options: AssembleOptions = {}): Promis
     return fallback;
   };
 
+  const hasKey = fredApiKey !== undefined && fredApiKey !== "";
   const fredRate = (seriesId: string) =>
-    fredApiKey === undefined || fredApiKey === ""
-      ? null
-      : () => fetchLatestFredRate(seriesId, { apiKey: fredApiKey, fetchImpl });
+    hasKey ? () => fetchLatestFredRate(seriesId, { apiKey: fredApiKey, fetchImpl }) : null;
+  // Sparklined series pull latest + 30-day history in one request; a series
+  // degrades to the snapshot as a unit so its headline and sparkline always
+  // agree with each other.
+  const fredSeries = (seriesId: string) =>
+    hasKey ? () => fetchFredRateHistory(seriesId, { apiKey: fredApiKey, fetchImpl }) : null;
+  const snapshotSeries = (name: keyof RateHistory): FredSeriesHistory => ({
+    latest:
+      name === "sofr" || name === "effectiveFedFunds"
+        ? snapshot.data.policy[name]
+        : snapshot.data.bills[name],
+    history: snapshot.data.history[name],
+  });
 
   const [sofr, effectiveFedFunds, threeMonth, sixMonth, mortgage30Year, auctions, yieldCurve] =
     await Promise.all([
-      attempt(fredRate(FRED_SERIES.sofr), snapshot.data.policy.sofr),
-      attempt(fredRate(FRED_SERIES.effectiveFedFunds), snapshot.data.policy.effectiveFedFunds),
-      attempt(fredRate(FRED_SERIES.tbill3Month), snapshot.data.bills.threeMonth),
-      attempt(fredRate(FRED_SERIES.tbill6Month), snapshot.data.bills.sixMonth),
+      attempt(fredSeries(FRED_SERIES.sofr), snapshotSeries("sofr")),
+      attempt(fredSeries(FRED_SERIES.effectiveFedFunds), snapshotSeries("effectiveFedFunds")),
+      attempt(fredSeries(FRED_SERIES.tbill3Month), snapshotSeries("threeMonth")),
+      attempt(fredSeries(FRED_SERIES.tbill6Month), snapshotSeries("sixMonth")),
       attempt(fredRate(FRED_SERIES.mortgage30Year), snapshot.data.mortgage30Year),
       attempt(() => fetchRecentBillAuctions({ fetchImpl, now }), snapshot.data.auctions),
       attempt(() => fetchParYieldCurve({ fetchImpl, now }), snapshot.data.yieldCurve),
@@ -71,10 +87,16 @@ export async function assembleRatesBundle(options: AssembleOptions = {}): Promis
     // For a pure-snapshot bundle the honest fetch time is when the snapshot
     // was captured, not when this function ran.
     fetchedAt: source === "snapshot" ? snapshot.capturedAt : now().toISOString(),
-    policy: { sofr, effectiveFedFunds },
-    bills: { threeMonth, sixMonth },
+    policy: { sofr: sofr.latest, effectiveFedFunds: effectiveFedFunds.latest },
+    bills: { threeMonth: threeMonth.latest, sixMonth: sixMonth.latest },
     mortgage30Year,
     auctions,
     yieldCurve,
+    history: {
+      sofr: sofr.history,
+      effectiveFedFunds: effectiveFedFunds.history,
+      threeMonth: threeMonth.history,
+      sixMonth: sixMonth.history,
+    },
   };
 }

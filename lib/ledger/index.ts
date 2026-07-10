@@ -26,6 +26,7 @@ export {
 export { appendAudit, journalAudit } from "./audit";
 
 export {
+  DUAL_APPROVAL_THRESHOLD_CENTS,
   SWEEP_CUTOFF_ET,
   TERMINAL_TRANSFER_STATUSES,
   approveTransfer,
@@ -34,6 +35,7 @@ export {
   initiateTransfer,
   legalActions,
   rejectTransfer,
+  requiresSecondApprover,
   settleTransfer,
   submitTransfer,
   type TransferContext,
@@ -58,9 +60,13 @@ export {
 
 export {
   createLedgerStore,
+  demoNow,
   selectBalances,
+  selectClockSchedule,
   selectTreasuryValue,
   useLedgerStore,
+  type ClockAdvanceReport,
+  type ClockEvent,
   type CreateLedgerStoreOptions,
   type LedgerActions,
   type LedgerData,
@@ -83,6 +89,7 @@ export type {
   TBillPosition,
   Transfer,
   TransferAction,
+  TransferBillIntent,
   TransferError,
   TransferOutcome,
   TransferResult,

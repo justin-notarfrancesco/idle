@@ -13,6 +13,7 @@ export { BILL_TERMS } from "./types";
 export type {
   BillAuction,
   BillTerm,
+  RateHistory,
   RateObservation,
   RatesBundle,
   RatesSource,

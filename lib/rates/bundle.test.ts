@@ -65,6 +65,9 @@ describe("assembleRatesBundle", () => {
     expect(bundle.policy.sofr).toEqual({ value: "3.58", asOf: "2026-07-08" });
     expect(bundle.auctions.find((a) => a.term === "13-week")?.investmentRate).toBe("3.823");
     expect(bundle.yieldCurve.asOf).toBe("2026-07-08");
+    // History rides along with the headline fetch, ending on the same date.
+    expect(bundle.history.sofr.at(-1)).toEqual(bundle.policy.sofr);
+    expect(bundle.history.sofr.length).toBeGreaterThan(2);
   });
 
   it("falls back entirely to the snapshot when the key is absent and the network is down", async () => {
@@ -80,6 +83,7 @@ describe("assembleRatesBundle", () => {
     expect(bundle.mortgage30Year).toEqual(snapshot.data.mortgage30Year);
     expect(bundle.auctions).toEqual(snapshot.data.auctions);
     expect(bundle.yieldCurve).toEqual(snapshot.data.yieldCurve);
+    expect(bundle.history).toEqual(snapshot.data.history);
   });
 
   it("is mixed when FRED has no key but Treasury responds — the no-key deploy", async () => {
@@ -112,6 +116,8 @@ describe("assembleRatesBundle", () => {
 
     expect(bundle.source).toBe("mixed");
     expect(bundle.policy.sofr).toEqual(loadSnapshot().data.policy.sofr);
+    // A degraded series falls back as a unit: headline and sparkline agree.
+    expect(bundle.history.sofr).toEqual(loadSnapshot().data.history.sofr);
     expect(bundle.yieldCurve.asOf).toBe("2026-07-08");
   });
 });

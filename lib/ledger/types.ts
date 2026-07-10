@@ -121,6 +121,23 @@ export type TransferAction =
   | "settle"
   | "fail";
 
+/**
+ * What a transfer intends to buy when it settles into the Treasury account.
+ * Carried on the draft (the ladder builder prices it from live auctions) and
+ * consumed by `settleTransfer`, which opens the matching {@link TBillPosition}
+ * the day the cash actually moves.
+ */
+export interface TransferBillIntent {
+  readonly term: BillTerm;
+  readonly cusip: string;
+  /** Redemption value at maturity, integer cents. */
+  readonly faceValueCents: bigint;
+  /** High discount rate (bank discount basis) at draft time, percent string. */
+  readonly discountRate: string;
+  /** Investment rate (coupon-equivalent yield) at draft time, for display. */
+  readonly investmentRate: string;
+}
+
 export interface Transfer {
   readonly id: string;
   readonly fromAccountId: InternalAccountId;
@@ -128,9 +145,15 @@ export interface Transfer {
   /** Positive integer cents. */
   readonly amountCents: bigint;
   readonly memo: string;
+  /** T-bill purchase this transfer funds, if any. */
+  readonly bill?: TransferBillIntent;
   readonly status: TransferStatus;
   /** ISO instant the draft was created. */
   readonly createdAt: string;
+  /** Actor who submitted the draft for approval — the initiator. */
+  readonly submittedBy?: string;
+  /** Actor who approved it (never the submitter above the dual-approval threshold). */
+  readonly approvedBy?: string;
   /** ISO instant processing began (approved → processing). */
   readonly initiatedAt?: string;
   /**
@@ -156,6 +179,12 @@ export type TransferError =
   | { readonly code: "transfer_not_found"; readonly transferId: string }
   | { readonly code: "same_account"; readonly accountId: InternalAccountId }
   | {
+      /** Dual approval: the submitter cannot approve their own transfer. */
+      readonly code: "self_approval";
+      readonly submittedBy: string;
+      readonly thresholdCents: bigint;
+    }
+  | {
       readonly code: "insufficient_funds";
       readonly accountId: InternalAccountId;
       readonly availableCents: bigint;
@@ -174,6 +203,8 @@ export interface TransferOutcome {
   readonly entries: readonly JournalEntry[];
   /** Audit events describing the transition, in order. */
   readonly audit: readonly AuditEventInput[];
+  /** T-bill positions this transition opens (only a bill settlement does). */
+  readonly positions?: readonly TBillPosition[];
 }
 
 export type TransferResult =

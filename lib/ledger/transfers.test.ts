@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { easternInstant } from "./calendar";
 import { entriesBalance } from "./journal";
+import { TERM_DAYS } from "./tbills";
 import {
+  DUAL_APPROVAL_THRESHOLD_CENTS,
   SWEEP_CUTOFF_ET,
   approveTransfer,
   createTransferDraft,
@@ -9,6 +11,7 @@ import {
   initiateTransfer,
   legalActions,
   rejectTransfer,
+  requiresSecondApprover,
   settleTransfer,
   submitTransfer,
   type TransferContext,
@@ -16,6 +19,7 @@ import {
 import type {
   Transfer,
   TransferAction,
+  TransferBillIntent,
   TransferResult,
   TransferStatus,
 } from "./types";
@@ -286,6 +290,188 @@ describe("settle", () => {
     const mangled = { ...transferAt("processing"), expectedSettlementDate: undefined };
     const result = settleTransfer(mangled, at("2026-03-04", "09:00"));
     expect(result).toMatchObject({ ok: false, error: { code: "illegal_transition" } });
+  });
+});
+
+describe("dual approval", () => {
+  const MAYA = "maya@meridianrobotics.dev";
+  const PRIYA = "priya@meridianrobotics.dev";
+
+  function pendingFrom(submitter: string, amountCents: bigint): Transfer {
+    const drafted = unwrap(
+      createTransferDraft(
+        {
+          id: "tr:dual",
+          fromAccountId: "operating",
+          toAccountId: "mmf",
+          amountCents,
+          memo: "dual approval test",
+        },
+        { now: easternInstant(MONDAY, "09:00"), actor: submitter },
+      ),
+    );
+    return unwrap(
+      submitTransfer(drafted, { now: easternInstant(MONDAY, "09:01"), actor: submitter }),
+    );
+  }
+
+  it("submit stamps who initiated the transfer", () => {
+    const t = pendingFrom(MAYA, 1_000_00n);
+    expect(t.submittedBy).toBe(MAYA);
+  });
+
+  it("requiresSecondApprover flips strictly above $100k", () => {
+    expect(DUAL_APPROVAL_THRESHOLD_CENTS).toBe(100_000_00n);
+    expect(requiresSecondApprover(pendingFrom(MAYA, DUAL_APPROVAL_THRESHOLD_CENTS))).toBe(
+      false,
+    );
+    expect(
+      requiresSecondApprover(pendingFrom(MAYA, DUAL_APPROVAL_THRESHOLD_CENTS + 1n)),
+    ).toBe(true);
+  });
+
+  it("blocks the submitter from approving above the threshold", () => {
+    const t = pendingFrom(MAYA, DUAL_APPROVAL_THRESHOLD_CENTS + 1n);
+    const result = approveTransfer(t, {
+      now: easternInstant(MONDAY, "10:00"),
+      actor: MAYA,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "self_approval",
+        submittedBy: MAYA,
+        thresholdCents: DUAL_APPROVAL_THRESHOLD_CENTS,
+      },
+    });
+  });
+
+  it("lets a different actor approve above the threshold, and records them", () => {
+    const t = pendingFrom(MAYA, DUAL_APPROVAL_THRESHOLD_CENTS + 1n);
+    const approved = unwrap(
+      approveTransfer(t, { now: easternInstant(MONDAY, "10:00"), actor: PRIYA }),
+    );
+    expect(approved.status).toBe("approved");
+    expect(approved.approvedBy).toBe(PRIYA);
+    expect(approved.submittedBy).toBe(MAYA);
+  });
+
+  it("allows self-approval at or below the threshold", () => {
+    const t = pendingFrom(MAYA, DUAL_APPROVAL_THRESHOLD_CENTS);
+    const approved = unwrap(
+      approveTransfer(t, { now: easternInstant(MONDAY, "10:00"), actor: MAYA }),
+    );
+    expect(approved.status).toBe("approved");
+    expect(approved.approvedBy).toBe(MAYA);
+  });
+});
+
+describe("the cutoff boundary, to the second", () => {
+  function initiatedAtInstant(now: Date): Transfer {
+    return unwrap(initiateTransfer(transferAt("approved"), { now, actor: ACTOR }, 10n ** 12n));
+  }
+
+  it("1:59:59 PM ET still settles same day", () => {
+    const justBefore = new Date(easternInstant(MONDAY, "13:59").getTime() + 59_000);
+    expect(initiatedAtInstant(justBefore).expectedSettlementDate).toBe(MONDAY);
+  });
+
+  it("2:00:00 PM ET exactly settles the next business day", () => {
+    const atCutoff = easternInstant(MONDAY, SWEEP_CUTOFF_ET);
+    expect(initiatedAtInstant(atCutoff).expectedSettlementDate).toBe("2026-03-03");
+  });
+
+  it("2:00:01 PM ET settles the next business day", () => {
+    const justAfter = new Date(easternInstant(MONDAY, SWEEP_CUTOFF_ET).getTime() + 1_000);
+    expect(initiatedAtInstant(justAfter).expectedSettlementDate).toBe("2026-03-03");
+  });
+});
+
+describe("bill intent", () => {
+  const BILL: TransferBillIntent = {
+    term: "13-week",
+    cusip: "912797KX8",
+    faceValueCents: 101_000_00n,
+    discountRate: "3.860",
+    investmentRate: "3.964",
+  };
+
+  function billDraft(): Transfer {
+    return unwrap(
+      createTransferDraft(
+        {
+          id: "tr:bill",
+          fromAccountId: "operating",
+          toAccountId: "treasury",
+          amountCents: 100_000_00n,
+          memo: "ladder rung",
+          bill: BILL,
+        },
+        at(MONDAY, "09:00"),
+      ),
+    );
+  }
+
+  it("rejects a bill whose face value does not exceed the price", () => {
+    const result = createTransferDraft(
+      {
+        id: "tr:bill",
+        fromAccountId: "operating",
+        toAccountId: "treasury",
+        amountCents: 100_000_00n,
+        memo: "ladder rung",
+        bill: { ...BILL, faceValueCents: 100_000_00n },
+      },
+      at(MONDAY, "09:00"),
+    );
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_amount" } });
+  });
+
+  it("carries the intent through the whole lifecycle and opens the position at settlement", () => {
+    let t = billDraft();
+    expect(t.bill).toEqual(BILL);
+    t = unwrap(submitTransfer(t, at(MONDAY, "09:01")));
+    t = unwrap(
+      approveTransfer(t, { now: easternInstant(MONDAY, "09:02"), actor: "someone-else" }),
+    );
+    // Initiated after the cutoff → settles Tuesday, so the position must be
+    // dated Tuesday too: maturity counts from when the money moved.
+    t = unwrap(initiateTransfer(t, at(MONDAY, "15:00"), 10n ** 12n));
+    expect(t.expectedSettlementDate).toBe("2026-03-03");
+
+    const result = settleTransfer(t, at("2026-03-03", "16:30"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const { entries, positions, audit } = result.value;
+    expect(entriesBalance(entries)).toBe(true);
+    expect(positions).toHaveLength(1);
+    expect(positions![0]).toMatchObject({
+      id: "tb:tr:bill",
+      cusip: BILL.cusip,
+      term: BILL.term,
+      faceValueCents: BILL.faceValueCents,
+      purchasePriceCents: 100_000_00n,
+      purchaseDate: "2026-03-03",
+      discountRate: BILL.discountRate,
+      investmentRate: BILL.investmentRate,
+      status: "open",
+    });
+    expect(positions![0].maturityDate).toBe(
+      // 2026-03-03 + 91 days
+      "2026-06-02",
+    );
+    expect(TERM_DAYS["13-week"]).toBe(91);
+    expect(audit[0].description).toContain("opened 13-week T-bill 912797KX8");
+  });
+
+  it("settling without a bill intent opens nothing", () => {
+    const result = settleTransfer(
+      unwrap(initiateTransfer(transferAt("approved"), at(MONDAY, "10:00"), 10n ** 12n)),
+      at(MONDAY, "16:00"),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.positions).toHaveLength(0);
   });
 });
 

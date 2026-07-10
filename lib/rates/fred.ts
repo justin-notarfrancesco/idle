@@ -29,6 +29,15 @@ export const FRED_SERIES = {
  */
 const OBSERVATION_LIMIT = 20;
 
+/** Calendar days of trailing history the sparklines consume. */
+export const HISTORY_DAYS = 30;
+
+/**
+ * Rows to request when history is wanted: 30 calendar days is at most 22
+ * business days; 45 leaves generous headroom for holiday `"."` rows.
+ */
+const HISTORY_LIMIT = 45;
+
 const REQUEST_TIMEOUT_MS = 10_000;
 
 export class FredError extends Error {
@@ -44,6 +53,25 @@ export interface FredClientOptions {
   readonly fetchImpl?: typeof fetch;
 }
 
+async function fetchObservations(
+  seriesId: string,
+  limit: number,
+  { apiKey, fetchImpl = fetch }: FredClientOptions,
+): Promise<readonly FredObservation[]> {
+  const url = new URL(FRED_OBSERVATIONS_URL);
+  url.searchParams.set("series_id", seriesId);
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("file_type", "json");
+  url.searchParams.set("sort_order", "desc");
+  url.searchParams.set("limit", String(limit));
+
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new FredError(`FRED ${seriesId}: HTTP ${response.status}`);
+  }
+  return fredObservationsResponseSchema.parse(await response.json()).observations;
+}
+
 /**
  * Fetch the most recent published value of a FRED series.
  *
@@ -51,21 +79,52 @@ export interface FredClientOptions {
  */
 export async function fetchLatestFredRate(
   seriesId: string,
-  { apiKey, fetchImpl = fetch }: FredClientOptions,
+  options: FredClientOptions,
 ): Promise<RateObservation> {
-  const url = new URL(FRED_OBSERVATIONS_URL);
-  url.searchParams.set("series_id", seriesId);
-  url.searchParams.set("api_key", apiKey);
-  url.searchParams.set("file_type", "json");
-  url.searchParams.set("sort_order", "desc");
-  url.searchParams.set("limit", String(OBSERVATION_LIMIT));
+  const observations = await fetchObservations(seriesId, OBSERVATION_LIMIT, options);
+  return latestFredObservation(observations, seriesId);
+}
 
-  const response = await fetchImpl(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  if (!response.ok) {
-    throw new FredError(`FRED ${seriesId}: HTTP ${response.status}`);
-  }
-  const parsed = fredObservationsResponseSchema.parse(await response.json());
-  return latestFredObservation(parsed.observations, seriesId);
+/** A series' headline value together with its recent history. */
+export interface FredSeriesHistory {
+  readonly latest: RateObservation;
+  /** Oldest → newest, within {@link HISTORY_DAYS} of the latest observation. */
+  readonly history: readonly RateObservation[];
+}
+
+/**
+ * Fetch a series' latest value plus its trailing {@link HISTORY_DAYS} of
+ * observations in one request — the bundle uses this for every sparklined
+ * series so history support costs no extra FRED traffic.
+ */
+export async function fetchFredRateHistory(
+  seriesId: string,
+  options: FredClientOptions,
+): Promise<FredSeriesHistory> {
+  const observations = await fetchObservations(seriesId, HISTORY_LIMIT, options);
+  return fredObservationHistory(observations, seriesId);
+}
+
+/**
+ * Reduce a `sort_order=desc` response to the latest observation plus the
+ * trailing `days` of history (ascending), dropping `"."` missing rows. The
+ * window is anchored to the newest observation's own date, not the wall
+ * clock, so a stale series still yields a coherent sparkline.
+ */
+export function fredObservationHistory(
+  observations: readonly FredObservation[],
+  seriesId: string,
+  days: number = HISTORY_DAYS,
+): FredSeriesHistory {
+  const latest = latestFredObservation(observations, seriesId);
+  const cutoff = new Date(Date.parse(`${latest.asOf}T00:00:00Z`) - days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const history = observations
+    .filter((o) => o.value !== FRED_MISSING_VALUE && o.date >= cutoff && o.date <= latest.asOf)
+    .map((o): RateObservation => ({ value: normalizeRate(o.value), asOf: o.date }))
+    .reverse();
+  return { latest, history };
 }
 
 /**

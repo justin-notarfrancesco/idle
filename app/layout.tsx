@@ -14,6 +14,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Absolute base for OG/twitter image URLs (Vercel sets the production
+  // host; local dev falls back to localhost).
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL !== undefined
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000",
+  ),
   title: "Idle",
   description: "Demo treasury dashboard for a fictional startup",
 };

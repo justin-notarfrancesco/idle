@@ -3,7 +3,13 @@ import type { StateStorage } from "zustand/middleware";
 import { easternInstant } from "./calendar";
 import { entriesBalance } from "./journal";
 import type { SeedRates } from "./seed";
-import { createLedgerStore, selectBalances, selectTreasuryValue } from "./store";
+import {
+  createLedgerStore,
+  demoNow,
+  selectBalances,
+  selectClockSchedule,
+  selectTreasuryValue,
+} from "./store";
 
 const RATES: SeedRates = {
   moneyMarketRatePct: "4.28",
@@ -94,14 +100,17 @@ describe("createTransfer / advanceTransfer", () => {
     expect(id).toBe("tr:1");
     expect(store.getState().transfers[id].status).toBe("draft");
 
-    for (const [action, time] of [
-      ["submit", "09:31"],
-      ["approve", "09:45"],
-      ["initiate", "10:00"],
-      ["settle", "16:00"],
+    // $250k is above the dual-approval threshold: the approver must differ
+    // from the submitter.
+    for (const [action, time, actor] of [
+      ["submit", "09:31", "cfo"],
+      ["approve", "09:45", "controller"],
+      ["initiate", "10:00", "cfo"],
+      ["settle", "16:00", "system"],
     ] as const) {
       const result = advanceTransfer(id, action, {
         now: easternInstant(TODAY, time),
+        actor,
       });
       expect(result.ok, `${action} should succeed`).toBe(true);
     }
@@ -179,8 +188,14 @@ describe("createTransfer / advanceTransfer", () => {
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     const id = created.value.transfer.id;
-    store.getState().advanceTransfer(id, "submit", { now: easternInstant(TODAY, "10:01") });
-    store.getState().advanceTransfer(id, "approve", { now: easternInstant(TODAY, "10:02") });
+    store.getState().advanceTransfer(id, "submit", {
+      now: easternInstant(TODAY, "10:01"),
+      actor: "controller",
+    });
+    store.getState().advanceTransfer(id, "approve", {
+      now: easternInstant(TODAY, "10:02"),
+      actor: "cfo",
+    });
     const result = store.getState().advanceTransfer(id, "initiate", {
       now: easternInstant(TODAY, "10:03"),
     });
@@ -209,6 +224,150 @@ describe("createTransfer / advanceTransfer", () => {
   });
 });
 
+describe("advanceClock", () => {
+  /** ms to advance so the demo clock lands just past `date`'s banking day. */
+  function msUntilEndOf(store: ReturnType<typeof seededStore>, date: string): number {
+    const target = easternInstant(date, "17:00").getTime();
+    return Math.max(0, target - demoNow(store.getState()).getTime());
+  }
+
+  /** Walk a fresh bill transfer to `processing`, initiated after the cutoff. */
+  function processingBillTransfer(store: ReturnType<typeof seededStore>): string {
+    const created = store.getState().createTransfer(
+      {
+        fromAccountId: "operating",
+        toAccountId: "treasury",
+        amountCents: 500_000_00n,
+        memo: "ladder rung — 4-week",
+        bill: {
+          term: "4-week",
+          cusip: "912797TEST",
+          faceValueCents: 501_500_00n,
+          discountRate: "3.860",
+          investmentRate: "3.964",
+        },
+      },
+      { now: easternInstant(TODAY, "15:01"), actor: "controller" },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error("unreachable");
+    const id = created.value.transfer.id;
+    for (const [action, actor] of [
+      ["submit", "controller"],
+      ["approve", "cfo"],
+      ["initiate", "cfo"],
+    ] as const) {
+      const result = store.getState().advanceTransfer(id, action, {
+        now: easternInstant(TODAY, "15:02"),
+        actor,
+      });
+      expect(result.ok, `${action} should succeed`).toBe(true);
+    }
+    return id;
+  }
+
+  it("only ever moves the clock forward", () => {
+    const store = seededStore();
+    store.getState().advanceClock(-60_000);
+    expect(store.getState().clockOffsetMs).toBe(0);
+    store.getState().advanceClock(60_000);
+    expect(store.getState().clockOffsetMs).toBe(60_000);
+  });
+
+  it("settles a due transfer, opens its bill position, then matures it — books balanced throughout", () => {
+    const store = seededStore();
+    const id = processingBillTransfer(store);
+    const expected = store.getState().transfers[id].expectedSettlementDate!;
+
+    // The settlement (and later the maturity) appear on the schedule.
+    expect(selectClockSchedule(store.getState())).toContainEqual({
+      date: expected,
+      kind: "settlement",
+      refId: id,
+    });
+
+    // Advancing to just past the settlement day settles it and opens the bill.
+    const report = store.getState().advanceClock(msUntilEndOf(store, expected));
+    expect(report.settledTransferIds).toContain(id);
+    const settled = store.getState().transfers[id];
+    expect(settled.status).toBe("settled");
+    const position = store.getState().positions.find((p) => p.id === `tb:${id}`);
+    expect(position).toMatchObject({
+      status: "open",
+      purchaseDate: expected,
+      purchasePriceCents: 500_000_00n,
+      faceValueCents: 501_500_00n,
+    });
+    expect(entriesBalance(store.getState().entries)).toBe(true);
+
+    // Advancing past maturity redeems it: face lands in Operating, the
+    // position closes, and the maturity entry keeps the books balanced.
+    const before = selectBalances(store.getState());
+    const report2 = store.getState().advanceClock(
+      msUntilEndOf(store, position!.maturityDate),
+    );
+    expect(report2.maturedPositionIds).toContain(position!.id);
+    const after = selectBalances(store.getState());
+    expect(after.operating).toBe(before.operating + 501_500_00n);
+    expect(after.treasury).toBe(before.treasury - 500_000_00n);
+    expect(
+      store.getState().positions.find((p) => p.id === position!.id)?.status,
+    ).toBe("matured");
+    expect(entriesBalance(store.getState().entries)).toBe(true);
+    // The audit log stayed dense and chronological events were appended.
+    store.getState().auditLog.forEach((event, index) => expect(event.seq).toBe(index));
+  });
+
+  it("one big jump processes the settlement AND the maturity it enables", () => {
+    const store = seededStore();
+    const id = processingBillTransfer(store);
+    const expected = store.getState().transfers[id].expectedSettlementDate!;
+    // 4-week bill: settlement + 28 days, all inside a single 40-day jump.
+    const target = easternInstant(expected, "17:00").getTime() + 40 * 86_400_000;
+    const report = store.getState().advanceClock(
+      target - demoNow(store.getState()).getTime(),
+    );
+    expect(report.settledTransferIds).toContain(id);
+    expect(report.maturedPositionIds).toContain(`tb:${id}`);
+    expect(entriesBalance(store.getState().entries)).toBe(true);
+    // Settlement was stamped on its banking day, not on the jump target day.
+    const settleEntry = store.getState().entries.find((e) => e.id === `je:${id}:settle`);
+    expect(settleEntry?.date).toBe(expected);
+    const matureEntry = store
+      .getState()
+      .entries.find((e) => e.id === `je:tb:${id}:mature`);
+    expect(matureEntry?.date).toBe(
+      store.getState().positions.find((p) => p.id === `tb:${id}`)!.maturityDate,
+    );
+  });
+
+  it("does nothing when nothing is due", () => {
+    const store = seededStore();
+    const before = store.getState();
+    const report = store.getState().advanceClock(0);
+    expect(report.settledTransferIds).toHaveLength(0);
+    expect(report.maturedPositionIds).toHaveLength(0);
+    expect(store.getState().entries).toBe(before.entries);
+  });
+
+  it("resetDemo rewinds the demo clock to real time", () => {
+    const store = seededStore();
+    store.getState().advanceClock(86_400_000);
+    expect(store.getState().clockOffsetMs).toBeGreaterThan(0);
+    store.getState().resetDemo(RATES, { seed: 7, endDate: END });
+    expect(store.getState().clockOffsetMs).toBe(0);
+  });
+
+  it("demoNow reflects the offset", () => {
+    const store = seededStore();
+    const skew = demoNow(store.getState()).getTime() - Date.now();
+    expect(Math.abs(skew)).toBeLessThan(1_000);
+    store.getState().advanceClock(3_600_000);
+    const skewAfter = demoNow(store.getState()).getTime() - Date.now();
+    expect(skewAfter).toBeGreaterThan(3_599_000);
+  });
+});
+
 describe("persistence", () => {
   it("round-trips bigint cents through storage", async () => {
     const storage = memoryStorage();
@@ -227,6 +386,36 @@ describe("persistence", () => {
     expect(revived.positions).toEqual(persisted.positions);
     expect(typeof revived.entries[0].lines[0].amountCents).toBe("bigint");
     expect(selectBalances(revived)).toEqual(selectBalances(persisted));
+  });
+
+  it("round-trips the demo clock offset", async () => {
+    const storage = memoryStorage();
+    const first = createLedgerStore({ storage, name: "test-ledger" });
+    first.getState().resetDemo(RATES, { seed: 7, endDate: END });
+    first.getState().advanceClock(86_400_000);
+
+    const second = createLedgerStore({ storage, name: "test-ledger" });
+    await second.persist.rehydrate();
+    expect(second.getState().clockOffsetMs).toBe(86_400_000);
+  });
+
+  it("migrates a v1 blob by starting its demo clock at real time", async () => {
+    const storage = memoryStorage();
+    const first = createLedgerStore({ storage, name: "test-ledger" });
+    first.getState().resetDemo(RATES, { seed: 7, endDate: END });
+    // Rewrite the blob the way a v1 client left it: no clock, version 1.
+    const blob = JSON.parse(storage.data.get("test-ledger")!) as {
+      state: Record<string, unknown>;
+      version: number;
+    };
+    delete blob.state.clockOffsetMs;
+    blob.version = 1;
+    storage.data.set("test-ledger", JSON.stringify(blob));
+
+    const second = createLedgerStore({ storage, name: "test-ledger" });
+    await second.persist.rehydrate();
+    expect(second.getState().clockOffsetMs).toBe(0);
+    expect(second.getState().entries.length).toBeGreaterThan(50);
   });
 });
 
