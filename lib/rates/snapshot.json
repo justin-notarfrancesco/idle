@@ -1,0 +1,144 @@
+{
+  "capturedAt": "2026-07-09T23:55:00.000Z",
+  "policy": {
+    "sofr": {
+      "value": "3.58",
+      "asOf": "2026-07-08"
+    },
+    "effectiveFedFunds": {
+      "value": "3.62",
+      "asOf": "2026-07-08"
+    }
+  },
+  "bills": {
+    "threeMonth": {
+      "value": "3.73",
+      "asOf": "2026-07-08"
+    },
+    "sixMonth": {
+      "value": "3.83",
+      "asOf": "2026-07-08"
+    }
+  },
+  "mortgage30Year": {
+    "value": "6.49",
+    "asOf": "2026-07-09"
+  },
+  "auctions": [
+    {
+      "term": "4-week",
+      "cusip": "912797UT2",
+      "asOf": "2026-07-09",
+      "issueDate": "2026-07-14",
+      "maturityDate": "2026-08-11",
+      "highRate": "3.63",
+      "investmentRate": "3.691"
+    },
+    {
+      "term": "8-week",
+      "cusip": "912797VB0",
+      "asOf": "2026-07-09",
+      "issueDate": "2026-07-14",
+      "maturityDate": "2026-09-08",
+      "highRate": "3.635",
+      "investmentRate": "3.706"
+    },
+    {
+      "term": "13-week",
+      "cusip": "912797UJ4",
+      "asOf": "2026-07-06",
+      "issueDate": "2026-07-09",
+      "maturityDate": "2026-10-08",
+      "highRate": "3.735",
+      "investmentRate": "3.823"
+    },
+    {
+      "term": "17-week",
+      "cusip": "912797VW4",
+      "asOf": "2026-07-08",
+      "issueDate": "2026-07-14",
+      "maturityDate": "2026-11-10",
+      "highRate": "3.79",
+      "investmentRate": "3.891"
+    },
+    {
+      "term": "26-week",
+      "cusip": "912797VS3",
+      "asOf": "2026-07-06",
+      "issueDate": "2026-07-09",
+      "maturityDate": "2027-01-07",
+      "highRate": "3.83",
+      "investmentRate": "3.96"
+    },
+    {
+      "term": "52-week",
+      "cusip": "912797VQ7",
+      "asOf": "2026-07-07",
+      "issueDate": "2026-07-09",
+      "maturityDate": "2027-07-08",
+      "highRate": "3.86",
+      "investmentRate": "4.032"
+    }
+  ],
+  "yieldCurve": {
+    "asOf": "2026-07-08",
+    "points": [
+      {
+        "maturity": "1M",
+        "rate": "3.67"
+      },
+      {
+        "maturity": "1.5M",
+        "rate": "3.74"
+      },
+      {
+        "maturity": "2M",
+        "rate": "3.82"
+      },
+      {
+        "maturity": "3M",
+        "rate": "3.87"
+      },
+      {
+        "maturity": "4M",
+        "rate": "3.94"
+      },
+      {
+        "maturity": "6M",
+        "rate": "3.99"
+      },
+      {
+        "maturity": "1Y",
+        "rate": "4.06"
+      },
+      {
+        "maturity": "2Y",
+        "rate": "4.21"
+      },
+      {
+        "maturity": "3Y",
+        "rate": "4.21"
+      },
+      {
+        "maturity": "5Y",
+        "rate": "4.31"
+      },
+      {
+        "maturity": "7Y",
+        "rate": "4.43"
+      },
+      {
+        "maturity": "10Y",
+        "rate": "4.56"
+      },
+      {
+        "maturity": "20Y",
+        "rate": "5.07"
+      },
+      {
+        "maturity": "30Y",
+        "rate": "5.06"
+      }
+    ]
+  }
+}

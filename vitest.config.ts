@@ -14,13 +14,25 @@ export default defineConfig({
       provider: "v8",
       // lib/money is the credibility core: it must stay at 100%. Other
       // directories opt in as they grow their own suites.
-      include: ["lib/money/**/*.ts"],
-      exclude: ["lib/money/**/*.test.ts"],
+      include: ["lib/money/**/*.ts", "lib/rates/**/*.ts"],
+      // lib/rates/index.ts is the "use cache" wrapper — it only runs inside
+      // the Next.js runtime, so it is exercised by e2e, not unit tests.
+      exclude: ["lib/**/*.test.ts", "lib/rates/index.ts"],
       thresholds: {
-        statements: 100,
-        branches: 100,
-        functions: 100,
-        lines: 100,
+        "lib/money/**/*.ts": {
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
+        // functions < 100 because v8 counts uncalled default-parameter
+        // arrows (`fetchImpl = fetch`, `now = () => new Date()`) as functions.
+        "lib/rates/**/*.ts": {
+          statements: 95,
+          branches: 90,
+          functions: 85,
+          lines: 95,
+        },
       },
     },
   },
