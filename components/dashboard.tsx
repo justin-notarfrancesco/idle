@@ -1,0 +1,213 @@
+"use client";
+
+/**
+ * The dashboard proper. Everything money-shaped is derived from the client
+ * ledger store (balances are never stored — they're folded from the journal
+ * on every render); the rates freshness stamp comes from the server-cached
+ * bundle and quietly revalidates in the background.
+ *
+ * Loading discipline: until the store has rehydrated (or seeded on first
+ * visit) the page renders skeletons with the exact bones of the final
+ * layout — same heights, same grid — so content pops in without a pixel of
+ * layout shift.
+ */
+
+import { useMemo } from "react";
+import { AsOf } from "@/components/as-of";
+import { CashChart, CashChartSkeleton, type CashPoint } from "@/components/cash-chart";
+import { MoneyText } from "@/components/money-text";
+import { StatCard, StatCardSkeleton } from "@/components/stat-card";
+import { useLedger } from "@/components/use-ledger";
+import {
+  useRatesFreshness,
+  type RatesFreshness,
+} from "@/components/use-rates-freshness";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ACCOUNTS,
+  INTERNAL_ACCOUNT_IDS,
+  selectBalances,
+  selectTreasuryValue,
+  type JournalEntry,
+  type SeedRates,
+} from "@/lib/ledger";
+import { addDays, easternDate } from "@/lib/ledger/calendar";
+
+/**
+ * Total cash (all four internal accounts, treasury at cost — the journal's
+ * own basis) per calendar day, gaps carried forward. This is the series the
+ * chart plots, and its last point equals the hero number by construction.
+ */
+export function dailyCashSeries(entries: readonly JournalEntry[]): CashPoint[] {
+  if (entries.length === 0) return [];
+  const deltaByDate = new Map<string, bigint>();
+  for (const entry of entries) {
+    let delta = deltaByDate.get(entry.date) ?? 0n;
+    for (const line of entry.lines) {
+      if (!(INTERNAL_ACCOUNT_IDS as readonly string[]).includes(line.accountId)) continue;
+      // Internal accounts are all assets (debit-normal).
+      delta += line.direction === "debit" ? line.amountCents : -line.amountCents;
+    }
+    deltaByDate.set(entry.date, delta);
+  }
+  const dates = [...deltaByDate.keys()].sort();
+  const series: CashPoint[] = [];
+  let running = 0n;
+  for (let d = dates[0]; d <= dates[dates.length - 1]; d = addDays(d, 1)) {
+    running += deltaByDate.get(d) ?? 0n;
+    series.push({ date: d, cents: running });
+  }
+  return series;
+}
+
+const CHART_HEIGHT = 240;
+
+export function Dashboard({
+  rates,
+  freshness: initialFreshness,
+}: {
+  rates: SeedRates;
+  freshness: RatesFreshness;
+}) {
+  const { state, ready } = useLedger(rates);
+  const { freshness, refreshing } = useRatesFreshness(initialFreshness);
+
+  const derived = useMemo(() => {
+    if (!ready || state.seededAt === null) return null;
+    const balances = selectBalances(state);
+    const series = dailyCashSeries(state.entries);
+    const total = series.length > 0 ? series[series.length - 1].cents : 0n;
+    const thirtyDaysAgo = series.length > 31 ? series[series.length - 31].cents : null;
+    const treasury = selectTreasuryValue(state, easternDate(new Date()));
+    const openPositions = state.positions.filter((p) => p.status === "open").length;
+    return { balances, series, total, thirtyDaysAgo, treasury, openPositions };
+  }, [ready, state]);
+
+  const ratesSourceNote = (
+    <p>
+      Live market data — SOFR from FRED, T-bill auctions from the U.S.
+      Treasury — fetched server-side and cached for up to 6 hours.
+      {freshness.source !== "live" &&
+        " Some figures currently come from a bundled snapshot."}
+    </p>
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
+      {/* Hero: the one number this product exists to show. */}
+      <section aria-label="Total cash position" className="flex flex-col gap-1">
+        <div className="text-sm text-muted-foreground">Total cash position</div>
+        {derived === null ? (
+          <>
+            <div className="flex h-10 items-center">
+              <Skeleton className="h-8 w-64" />
+            </div>
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-3 w-40" />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="text-[2rem]/10 font-semibold tracking-tight" data-testid="total-cash">
+              <MoneyText cents={derived.total} />
+            </div>
+            <div className="flex h-5 items-baseline gap-1.5 text-sm text-muted-foreground">
+              {derived.thirtyDaysAgo !== null && (
+                <>
+                  <MoneyText
+                    cents={derived.total - derived.thirtyDaysAgo}
+                    compact
+                    signed
+                    className="text-[13px]"
+                  />
+                  <span className="text-[13px]">vs 30 days ago</span>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Per-account balances, derived from the journal. */}
+      <section
+        aria-label="Account balances"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {derived === null
+          ? INTERNAL_ACCOUNT_IDS.map((id) => <StatCardSkeleton key={id} />)
+          : INTERNAL_ACCOUNT_IDS.map((id) => (
+              <StatCard
+                key={id}
+                label={ACCOUNTS[id].displayName}
+                value={
+                  <span data-testid={`card-${id}`}>
+                    <MoneyText cents={derived.balances[id]} />
+                  </span>
+                }
+                hint={
+                  id === "treasury" ? (
+                    <span>
+                      {derived.openPositions} open ·{" "}
+                      <MoneyText
+                        cents={derived.treasury.accruedCents}
+                        signed
+                        compact
+                        className="text-current"
+                      />{" "}
+                      accrued at market
+                    </span>
+                  ) : id === "mmf" ? (
+                    <span>earning {rates.moneyMarketRatePct}% (SOFR)</span>
+                  ) : undefined
+                }
+              />
+            ))}
+      </section>
+
+      {/* Cash over time. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Cash over time</CardTitle>
+          <CardDescription>
+            All accounts, daily, since the seed history begins
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {derived === null ? (
+            <CashChartSkeleton height={CHART_HEIGHT} />
+          ) : (
+            <CashChart points={derived.series} height={CHART_HEIGHT} />
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Reserved slot: the yield-lost counter lands here next. */}
+      <Card size="sm" className="border-dashed bg-transparent shadow-none ring-0 border">
+        <CardContent className="flex min-h-16 flex-col justify-center gap-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-sm font-medium text-muted-foreground">
+              Yield lost to idle cash
+            </span>
+            <AsOf
+              value={freshness.fetchedAt}
+              refreshing={refreshing}
+              source={ratesSourceNote}
+              prefix="rates as of"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground" data-testid="yield-lost-slot">
+            A live counter of the yield this cash is forgoing at today&apos;s
+            rates arrives in the next build.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
