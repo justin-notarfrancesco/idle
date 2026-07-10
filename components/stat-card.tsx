@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +13,12 @@ export interface StatCardProps {
   delta?: { cents: bigint; vs: string };
   /** Secondary line under the value (e.g. "3 open positions"). */
   hint?: ReactNode;
+  /**
+   * Where this number's explanation lives (e.g. the filtered activity view).
+   * A stretched link makes the whole card clickable without wrapping the
+   * content in an anchor.
+   */
+  href?: string;
   className?: string;
 }
 
@@ -20,10 +27,26 @@ export interface StatCardProps {
  * structure so a grid of these always lines up, and so the skeleton below
  * can promise the exact same layout.
  */
-export function StatCard({ label, value, delta, hint, className }: StatCardProps) {
+export function StatCard({ label, value, delta, hint, href, className }: StatCardProps) {
   return (
-    <Card size="sm" className={cn("gap-1 px-3", className)}>
-      <div className="text-[13px] text-muted-foreground">{label}</div>
+    <Card
+      size="sm"
+      className={cn(
+        "gap-1 px-3",
+        href !== undefined &&
+          "relative transition-colors focus-within:ring-2 focus-within:ring-ring/50 hover:bg-muted/40",
+        className,
+      )}
+    >
+      <div className="text-[13px] text-muted-foreground">
+        {href === undefined ? (
+          label
+        ) : (
+          <Link href={href} className="outline-none after:absolute after:inset-0">
+            {label}
+          </Link>
+        )}
+      </div>
       <div className="text-lg/6 font-medium">{value}</div>
       <div className="flex h-4 items-baseline gap-1.5 text-xs text-muted-foreground">
         {delta && (

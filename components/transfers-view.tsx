@@ -19,6 +19,7 @@
  */
 
 import { PlusIcon, ZapIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { MoneyText } from "@/components/money-text";
 import { personaByEmail, usePersona } from "@/components/personas";
@@ -173,6 +174,19 @@ export function TransfersView({ rates }: { rates: SeedRates }) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  // Deep link: /transfers?detail=tr:7 (the Activity page links here) opens
+  // that transfer's timeline once the ledger is ready. Closing strips the
+  // param so the dialog doesn't reopen on the next render.
+  const urlDetailId = useSearchParams().get("detail");
+  const openDetailId = detailId ?? (ready ? urlDetailId : null);
+
+  function closeDetail(): void {
+    setDetailId(null);
+    if (urlDetailId !== null) {
+      window.history.replaceState(null, "", "/transfers");
+    }
+  }
+
   const transfers = useMemo<readonly Transfer[]>(
     () =>
       Object.values(state.transfers).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -201,10 +215,15 @@ export function TransfersView({ rates }: { rates: SeedRates }) {
     hopedStatus: TransferStatus,
     mutate: () => TransferResult,
   ): Promise<void> {
-    setRowErrors(({ [id]: _dropped, ...rest }) => rest);
+    const omit = <T,>(record: Readonly<Record<string, T>>): Record<string, T> => {
+      const { [id]: dropped, ...rest } = record;
+      void dropped;
+      return rest;
+    };
+    setRowErrors(omit);
     setOptimistic((prev) => ({ ...prev, [id]: hopedStatus }));
     const outcome = await commitOverNetwork(mutate, { chaos });
-    setOptimistic(({ [id]: _dropped, ...rest }) => rest);
+    setOptimistic(omit);
     if (!outcome.ok) {
       setRowErrors((prev) => ({ ...prev, [id]: outcome.message }));
       return;
@@ -345,9 +364,9 @@ export function TransfersView({ rates }: { rates: SeedRates }) {
       })}
 
       <TransferDetailDialog
-        transfer={detailId === null ? null : (state.transfers[detailId] ?? null)}
+        transfer={openDetailId === null ? null : (state.transfers[openDetailId] ?? null)}
         auditLog={state.auditLog}
-        onClose={() => setDetailId(null)}
+        onClose={closeDetail}
       />
       {now !== null && (
         <TransferSheet open={sheetOpen} onClose={() => setSheetOpen(false)} now={now} />

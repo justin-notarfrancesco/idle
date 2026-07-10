@@ -22,6 +22,18 @@ export {
 export { dailyAccountBalances } from "./balances";
 
 export {
+  ACTIVITY_CSV_HEADER,
+  activityActors,
+  activityCsv,
+  buildActivityRows,
+  filterActivity,
+  isEmptyFilter,
+  type ActivityDirection,
+  type ActivityFilter,
+  type ActivityRow,
+} from "./activity";
+
+export {
   BURN_BUFFER_MONTHS,
   LADDER_PRESETS,
   blendedYieldPct,

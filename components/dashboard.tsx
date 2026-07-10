@@ -12,6 +12,7 @@
  * layout shift.
  */
 
+import Link from "next/link";
 import { useMemo } from "react";
 import { AsOf } from "@/components/as-of";
 import { CashChart, CashChartSkeleton, type CashPoint } from "@/components/cash-chart";
@@ -144,7 +145,14 @@ export function Dashboard({
         ) : (
           <>
             <div className="text-[2rem]/10 font-semibold tracking-tight" data-testid="total-cash">
-              <MoneyText cents={derived.total} />
+              {/* The hero traces to the books like every other number. */}
+              <Link
+                href="/activity"
+                className="rounded decoration-muted-foreground/40 decoration-2 underline-offset-8 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                aria-label="Total cash position — view the activity that explains it"
+              >
+                <MoneyText cents={derived.total} />
+              </Link>
             </div>
             <div className="flex h-5 items-baseline gap-1.5 text-sm text-muted-foreground">
               {derived.thirtyDaysAgo !== null && (
@@ -174,6 +182,7 @@ export function Dashboard({
               <StatCard
                 key={id}
                 label={ACCOUNTS[id].displayName}
+                href={`/activity?account=${id}`}
                 value={
                   <span data-testid={`card-${id}`}>
                     <MoneyText cents={derived.balances[id]} />

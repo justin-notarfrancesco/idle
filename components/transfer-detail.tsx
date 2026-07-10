@@ -12,6 +12,7 @@
  * path rather than sitting alongside it.
  */
 
+import Link from "next/link";
 import { MoneyText } from "@/components/money-text";
 import { personaByEmail } from "@/components/personas";
 import { Badge } from "@/components/ui/badge";
@@ -267,6 +268,13 @@ export function TransferDetailDialog({
             <TimelineRow key={step.key} step={step} last={i === steps.length - 1} />
           ))}
         </ol>
+        <Link
+          href={`/activity?ref=${encodeURIComponent(transfer.id)}`}
+          className="text-xs text-chart-1 underline-offset-2 hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          data-testid="view-audit-trail"
+        >
+          View audit trail for {transfer.id} →
+        </Link>
       </DialogContent>
     </Dialog>
   );
