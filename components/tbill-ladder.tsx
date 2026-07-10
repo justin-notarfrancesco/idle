@@ -12,14 +12,17 @@
  * moved. Dollar amounts come from `planLadder`, which splits through
  * lib/money's `allocate`, so the rungs always sum to the input to the cent.
  *
- * "Build ladder" drafts one transfer per rung through the real state machine
- * (Operating → Treasury) and routes to the Transfers page — nothing settles.
+ * "Build ladder" drafts and submits one transfer per rung through the real
+ * state machine (Operating → Treasury), each carrying its bill intent — the
+ * term, CUSIP, and face value the settlement will turn into a position —
+ * then routes to the Transfers page where the approval workflow takes over.
  */
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TriangleAlertIcon } from "lucide-react";
 import { MoneyText } from "@/components/money-text";
+import { usePersona } from "@/components/personas";
 import { useLedger } from "@/components/use-ledger";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,7 +45,7 @@ import {
   type LadderPresetId,
   type LadderWeights,
 } from "@/lib/analysis";
-import { TERM_DAYS, selectBalances, type SeedRates } from "@/lib/ledger";
+import { TERM_DAYS, demoNow, selectBalances, type SeedRates } from "@/lib/ledger";
 import { easternDate } from "@/lib/ledger/calendar";
 import {
   formatCents,
@@ -101,6 +104,7 @@ const PRESET_ANIMATION_MS = 500;
 export function TBillLadder({ rates }: { rates: SeedRates }) {
   const router = useRouter();
   const { state, ready } = useLedger(rates);
+  const persona = usePersona();
   const [amountInput, setAmountInput] = useState<string | null>(null);
   const [weights, setWeights] = useState<LadderWeights>(() =>
     presetWeights("balanced", rates.auctions),
@@ -237,15 +241,36 @@ export function TBillLadder({ rates }: { rates: SeedRates }) {
 
   function buildLadder() {
     if (!canBuild) return;
+    const instant = demoNow(state);
     for (const rung of plan.rungs) {
-      const result = state.createTransfer({
-        fromAccountId: "operating",
-        toAccountId: "treasury",
-        amountCents: rung.allocatedCents,
-        memo: `T-bill ladder — ${rung.term} ${rung.cusip}: face ${formatCents(rung.faceValueCents)} at ${rung.investmentRatePct}%, matures ${rung.maturityDate}`,
+      const created = state.createTransfer(
+        {
+          fromAccountId: "operating",
+          toAccountId: "treasury",
+          amountCents: rung.allocatedCents,
+          memo: `T-bill ladder — ${rung.term} ${rung.cusip}: face ${formatCents(rung.faceValueCents)} at ${rung.investmentRatePct}%`,
+          bill: {
+            term: rung.term,
+            cusip: rung.cusip,
+            faceValueCents: rung.faceValueCents,
+            discountRate: rung.discountRatePct,
+            investmentRate: rung.investmentRatePct,
+          },
+        },
+        { actor: persona.email, now: instant },
+      );
+      if (!created.ok) {
+        setBuildError(`Could not draft the ${rung.term} transfer (${created.error.code})`);
+        return;
+      }
+      const submitted = state.advanceTransfer(created.value.transfer.id, "submit", {
+        actor: persona.email,
+        now: instant,
       });
-      if (!result.ok) {
-        setBuildError(`Could not draft the ${rung.term} transfer (${result.error.code})`);
+      if (!submitted.ok) {
+        setBuildError(
+          `Could not submit the ${rung.term} transfer (${submitted.error.code})`,
+        );
         return;
       }
     }
@@ -518,8 +543,8 @@ export function TBillLadder({ rates }: { rates: SeedRates }) {
               disabled={!canBuild}
               data-testid="build-ladder"
             >
-              Build ladder — draft {plan.rungs.length || "the"} transfer
-              {plan.rungs.length === 1 ? "" : "s"}
+              Build ladder — submit {plan.rungs.length || "the"} transfer
+              {plan.rungs.length === 1 ? "" : "s"} for approval
             </Button>
           </CardFooter>
         </>

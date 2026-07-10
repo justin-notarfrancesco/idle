@@ -1,32 +1,83 @@
 "use client";
 
 /**
- * The persistent honesty marker: a quiet badge in the top bar that opens the
- * "what's real vs simulated" modal. It never leaves the screen — a demo that
- * looks this much like a bank owes the viewer a one-click explanation.
+ * The persistent honesty marker, now also the demo's control panel: a quiet
+ * badge in the top bar that opens a menu with (1) the "what's real vs
+ * simulated" explainer and (2) time controls — advance the demo clock and
+ * watch pending transfers settle, journal entries post, and T-bill positions
+ * appear, exactly as the state machine dictates. Advancing time is the
+ * demo's substitute for waiting real banking days; the clock never rewinds,
+ * because history that has been written stays written.
  */
 
-import { InfoIcon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  ClockIcon,
+  FastForwardIcon,
+  InfoIcon,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { useDemoNow } from "@/components/use-demo-clock";
+import {
+  selectClockSchedule,
+  useLedgerStore,
+  type ClockAdvanceReport,
+} from "@/lib/ledger";
+import { easternInstant } from "@/lib/ledger/calendar";
 
-export function DemoBadge() {
+const DAY_MS = 86_400_000;
+
+/** "Fri, Jul 10, 2026, 1:58:12 PM ET" — the demo clock, seconds and all. */
+function formatClock(now: Date): string {
+  return `${new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(now)} ET`;
+}
+
+function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+function describeReport(report: ClockAdvanceReport): string {
+  const settled = report.settledTransferIds.length;
+  const matured = report.maturedPositionIds.length;
+  if (settled === 0 && matured === 0) return "Nothing was due yet.";
+  const parts: string[] = [];
+  if (settled > 0) parts.push(`settled ${settled} transfer${settled === 1 ? "" : "s"}`);
+  if (matured > 0) parts.push(`matured ${matured} T-bill${matured === 1 ? "" : "s"}`);
+  const sentence = parts.join(" · ");
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
+function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog>
-      <DialogTrigger
-        data-testid="demo-badge"
-        className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <InfoIcon className="size-3" />
-        <span className="max-sm:hidden">Demo — simulated ledger, live market rates</span>
-        <span className="sm:hidden">Demo</span>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>About this demo</DialogTitle>
@@ -57,8 +108,156 @@ export function DemoBadge() {
               accounts exist.
             </p>
           </section>
+          <section className="flex flex-col gap-1.5">
+            <h3 className="font-medium">The demo clock</h3>
+            <p className="text-muted-foreground">
+              Settlement takes real banking days, so the badge menu has time
+              controls: advancing the clock settles due transfers, posts their
+              journal entries, and matures T-bills — through the same state
+              machine, never by shortcut. The clock only moves forward.
+            </p>
+          </section>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function DemoBadge() {
+  // The badge reads the store but never seeds it — every page inside the
+  // shell hydrates the ledger; until one has, the controls are dormant.
+  const seeded = useLedgerStore((state) => state.seededAt !== null);
+  const clockOffsetMs = useLedgerStore((state) => state.clockOffsetMs);
+  const transfers = useLedgerStore((state) => state.transfers);
+  const positions = useLedgerStore((state) => state.positions);
+  const now = useDemoNow(seeded);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [report, setReport] = useState<string | null>(null);
+
+  const schedule = useMemo(
+    () => selectClockSchedule({ transfers, positions }),
+    [transfers, positions],
+  );
+  const nextEvent = schedule[0];
+  const daysAdvanced = Math.round(clockOffsetMs / DAY_MS);
+
+  function advanceBy(ms: number): void {
+    const outcome = useLedgerStore.getState().advanceClock(ms);
+    setReport(describeReport(outcome));
+  }
+
+  function advanceToNextEvent(): void {
+    if (nextEvent === undefined) return;
+    const state = useLedgerStore.getState();
+    // Land just after the banking day's events (settlement 4:30 PM,
+    // maturity 9:05 AM); if the date already arrived, a zero advance still
+    // processes everything due.
+    const target = easternInstant(nextEvent.date, "17:00").getTime();
+    advanceBy(Math.max(0, target - (Date.now() + state.clockOffsetMs)));
+  }
+
+  return (
+    <>
+      <Popover>
+        <PopoverTrigger
+          data-testid="demo-badge"
+          className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <InfoIcon className="size-3" />
+          <span className="max-sm:hidden">
+            Demo — simulated ledger, live market rates
+            {daysAdvanced > 0 && (
+              <span className="text-chart-1"> · +{daysAdvanced}d</span>
+            )}
+          </span>
+          <span className="sm:hidden">Demo</span>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-80 p-0">
+          <button
+            type="button"
+            onClick={() => setAboutOpen(true)}
+            data-testid="about-demo"
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-t-md px-4 py-3 text-left text-sm transition-colors hover:bg-muted"
+          >
+            <span className="flex items-center gap-2">
+              <InfoIcon className="size-3.5 text-muted-foreground" />
+              What&apos;s real vs simulated
+            </span>
+            <ChevronRightIcon className="size-3.5 text-muted-foreground" />
+          </button>
+          <Separator />
+          <div className="flex flex-col gap-3 px-4 py-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <ClockIcon className="size-3" /> Time controls
+              </span>
+              <span className="text-sm tabular-nums" data-testid="demo-clock">
+                {now === null ? "—" : formatClock(now)}
+              </span>
+              {daysAdvanced > 0 && (
+                <span className="text-xs text-muted-foreground">
+                  Demo clock is {daysAdvanced} day{daysAdvanced === 1 ? "" : "s"} ahead
+                  of real time. It never rewinds — reload with a cleared ledger to
+                  start over.
+                </span>
+              )}
+            </div>
+
+            {nextEvent !== undefined ? (
+              <p className="text-xs text-muted-foreground" data-testid="next-event">
+                Next: {schedule.filter((e) => e.date === nextEvent.date).length} event
+                {schedule.filter((e) => e.date === nextEvent.date).length === 1
+                  ? ""
+                  : "s"}{" "}
+                on {formatDate(nextEvent.date)} —{" "}
+                {nextEvent.kind === "settlement" ? "a transfer settles" : "a T-bill matures"}
+                {schedule.filter((e) => e.date === nextEvent.date).length > 1 && ", …"}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground" data-testid="next-event">
+                Nothing is pending — initiate a transfer or build a ladder, then
+                advance time to watch it settle.
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                size="sm"
+                onClick={advanceToNextEvent}
+                disabled={!seeded || nextEvent === undefined}
+                data-testid="time-advance-next"
+              >
+                <FastForwardIcon data-icon="inline-start" /> Advance to next event
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => advanceBy(DAY_MS)}
+                disabled={!seeded}
+                data-testid="time-advance-day"
+              >
+                +1 day
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => advanceBy(7 * DAY_MS)}
+                disabled={!seeded}
+                data-testid="time-advance-week"
+              >
+                +1 week
+              </Button>
+            </div>
+
+            {report !== null && (
+              <p aria-live="polite" className="text-xs" data-testid="time-report">
+                {report}
+              </p>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+    </>
   );
 }

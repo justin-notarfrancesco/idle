@@ -99,15 +99,16 @@ test("ladder builder rebalances via keyboard and drafts a transfer batch", async
   await expect(page.getByTestId("guardrail-balance")).toBeVisible();
   await expect(page.getByTestId("build-ladder")).toBeDisabled();
 
-  // A modest ladder drafts one transfer per rung and lands on /transfers.
+  // A modest ladder submits one transfer per rung and lands on /transfers,
+  // where the batch waits for approval.
   await page.getByTestId("ladder-amount").fill("100,000");
   await page.getByTestId("preset-balanced").click();
   await expect(page.getByTestId("build-ladder")).toBeEnabled();
   await page.getByTestId("build-ladder").click();
   await page.waitForURL("**/transfers");
-  const drafts = page.getByTestId("transfer-row").filter({ hasText: "T-bill ladder" });
-  await expect(drafts).toHaveCount(6);
-  await expect(drafts.first()).toContainText("Draft");
+  const rungs = page.getByTestId("transfer-row").filter({ hasText: "T-bill ladder" });
+  await expect(rungs).toHaveCount(6);
+  await expect(rungs.first()).toContainText("Pending approval");
 });
 
 test("share widget computes a number, rejects garbage, and encodes the link", async ({
@@ -140,7 +141,9 @@ test("the OG image route returns a PNG", async ({ request }) => {
 
 test("about modal explains what's real vs simulated", async ({ page }) => {
   await page.goto("/");
+  // The badge opens the demo menu; the explainer lives one click deeper.
   await page.getByTestId("demo-badge").click();
+  await page.getByTestId("about-demo").click();
   await expect(page.getByRole("dialog")).toContainText("Real: the market data");
   await expect(page.getByRole("dialog")).toContainText("Simulated: everything else");
 });

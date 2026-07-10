@@ -10,6 +10,7 @@ import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -39,14 +40,18 @@ export function CompanySwitcher() {
         <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuLabel>Companies</DropdownMenuLabel>
-        <DropdownMenuItem className="justify-between">
-          <span className="flex items-center gap-2">
-            <CompanyMark />
-            Meridian Robotics
-          </span>
-          <CheckIcon className="size-4" />
-        </DropdownMenuItem>
+        {/* GroupLabel requires an enclosing Group in Base UI — without one
+            the menu throws MenuGroupContext-is-missing on open. */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Companies</DropdownMenuLabel>
+          <DropdownMenuItem className="justify-between">
+            <span className="flex items-center gap-2">
+              <CompanyMark />
+              Meridian Robotics
+            </span>
+            <CheckIcon className="size-4" />
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled>
           <PlusIcon className="size-4" />

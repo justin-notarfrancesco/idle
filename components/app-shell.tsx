@@ -19,6 +19,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CompanySwitcher } from "@/components/company-switcher";
 import { DemoBadge } from "@/components/demo-badge";
+import { PersonaSwitcher } from "@/components/persona-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -103,6 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <CompanySwitcher />
           <div className="ml-auto flex items-center gap-2">
             <DemoBadge />
+            <PersonaSwitcher />
             <ThemeToggle />
           </div>
         </header>

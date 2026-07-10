@@ -5,9 +5,10 @@ import { getRatesBundle } from "@/lib/rates";
 export const metadata: Metadata = { title: "Transfers · Idle" };
 
 /**
- * Transfers route: the read-only list the ladder builder routes to after
- * drafting its batch. The ledger is client state; the page passes only the
- * rate inputs the simulation needs to seed on first visit.
+ * Transfers route: the money-movement queue — approval workflow, cutoff
+ * awareness, and settlement, all driven by the lib/ledger state machine.
+ * The ledger is client state; the page passes only the rate inputs the
+ * simulation needs to seed on first visit.
  */
 export default async function TransfersPage() {
   const rates = await getRatesBundle();
