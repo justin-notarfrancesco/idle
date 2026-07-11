@@ -354,9 +354,19 @@ export function TBillLadder({ rates }: { rates: SeedRates }) {
               </div>
             </div>
 
-            {/* Allocation timeline */}
+            {/* Allocation timeline. On phones the six handles collide on the
+                short end of the maturity axis, so the slider surface hides
+                and the percent inputs below carry the interaction alone —
+                they funnel into the same rebalance. */}
             <div>
-              <div className="relative h-52 select-none" data-testid="ladder-timeline">
+              <p className="text-xs text-muted-foreground sm:hidden">
+                Drag-to-allocate needs a wider screen — set each rung&apos;s
+                percentage below instead.
+              </p>
+              <div
+                className="relative h-52 select-none max-sm:hidden"
+                data-testid="ladder-timeline"
+              >
                 <div
                   ref={barAreaRef}
                   className="absolute inset-x-4 top-3 bottom-11 sm:inset-x-8"
@@ -628,10 +638,12 @@ function LiquidityTimeline({ plan, todayET }: { plan: LadderPlan; todayET: strin
   const x = (term: BillTerm) => 24 + (LT_W - 48) * frac(term);
   return (
     <>
-      {/* Decorative to assistive tech — the sr-only table below is the data. */}
+      {/* Decorative to assistive tech — the sr-only table below is the data.
+          Hidden on phones, where its six labels overlap; the visible list
+          below takes over there. */}
       <svg
         viewBox={`0 0 ${LT_W} ${LT_H}`}
-        className="h-auto w-full"
+        className="h-auto w-full max-sm:hidden"
         aria-hidden="true"
         data-testid="liquidity-timeline"
       >
@@ -703,6 +715,26 @@ function LiquidityTimeline({ plan, todayET }: { plan: LadderPlan; todayET: strin
           );
         })}
       </svg>
+
+      {/* Phone-sized twin of the SVG: same facts, stacked. */}
+      <ul className="flex flex-col gap-1 sm:hidden" aria-hidden="true">
+        {plan.rungs.map((rung) => (
+          <li
+            key={rung.term}
+            className="flex items-baseline justify-between gap-2 text-xs"
+          >
+            <span className="text-muted-foreground">
+              {shortDate(rung.maturityDate)} · {TERM_LABEL[rung.term]}
+            </span>
+            <span className="tabular-nums">
+              {formatMoneyCompact(money(rung.faceValueCents))}{" "}
+              <span className="text-positive">
+                +{formatMoneyCompact(money(rung.earningsCents))}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
 
       {/* The timeline, reachable without eyes on the SVG. (The wrapper div
           takes the sr-only clipping — a table treats width:1px as a minimum
