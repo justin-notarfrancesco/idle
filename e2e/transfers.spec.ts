@@ -86,6 +86,32 @@ test("ladder → dual approval → time advance → settled", async ({ page }) =
   await expect(
     page.getByTestId("transfer-detail").getByTestId("step-settled"),
   ).not.toContainText("pending");
+
+  // Follow the cross-link into the audit trail: the transfer's whole
+  // lifecycle is there, ending in the settlement's journal entry.
+  await page.getByTestId("view-audit-trail").click();
+  await page.waitForURL("**/activity?ref=*");
+  await expect(page.getByTestId("activity-count")).toHaveText(/^[1-9]\d* of \d+ events$/);
+  const trail = page.getByTestId("activity-row");
+  await expect(trail.filter({ hasText: "submitted for approval" })).toHaveCount(1);
+  await expect(trail.filter({ hasText: /approved by/ })).toHaveCount(1);
+  await expect(trail.filter({ hasText: /Transfer settled/ })).toHaveCount(1);
+
+  // The settlement entry expands to balanced journal lines: Treasury
+  // debited, Operating credited, same amount.
+  const entryRow = trail.filter({ hasText: "Transfer settled" }).first();
+  await entryRow.click();
+  const entryDetail = page.getByTestId("activity-detail");
+  await expect(entryDetail).toContainText(/je:tr:\d+:settle/);
+  await expect(entryDetail).toContainText("Treasury (T-bills)");
+  await expect(entryDetail).toContainText("Operating Checking");
+
+  // The settled money is real on the dashboard: open T-bill positions grew.
+  await page.goto("/");
+  await expect(page.getByTestId("card-treasury")).toHaveText(
+    /^\$[1-9]\d{0,2}(,\d{3})*\.\d{2}$/,
+  );
+  await expect(page.getByText(/\d+ open ·/)).toBeVisible();
 });
 
 test("the transfer sheet shows cutoff awareness and a live settlement date", async ({

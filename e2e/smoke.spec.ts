@@ -148,14 +148,19 @@ test("about modal explains what's real vs simulated", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("Simulated: everything else");
 });
 
-test("activity view lists the seeded journal in the virtualized table", async ({
+test("activity view lists the seeded audit trail in the virtualized table", async ({
   page,
 }) => {
   await page.goto("/activity");
-  await expect(page.getByTestId("activity-count")).toHaveText(/^\d+ entries$/);
-  // Newest-first rows render with formatted amounts.
+  await expect(page.getByTestId("activity-count")).toHaveText(/^\d+ events$/);
+  // Rows render newest-first; journal-entry rows carry formatted amounts.
+  await expect(page.getByTestId("activity-row").first()).toBeVisible();
   await expect(
-    page.getByTestId("ledger-table").getByRole("row").nth(1),
+    page
+      .getByTestId("ledger-table")
+      .getByTestId("activity-row")
+      .filter({ hasText: "Journal entry" })
+      .first(),
   ).toContainText("$");
 });
 
