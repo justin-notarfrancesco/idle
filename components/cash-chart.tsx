@@ -146,6 +146,11 @@ export function CashChart({
       }}
       onBlur={() => setHover(null)}
     >
+      {points.length < 2 && (
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          Not enough history to chart yet
+        </div>
+      )}
       {geometry !== null && (
         <svg width={width} height={height} aria-hidden="true" className="absolute inset-0">
           {/* hairline gridlines + y labels (skip the zero line; the baseline carries it) */}

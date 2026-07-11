@@ -6,6 +6,7 @@ import type { SeedRates } from "./seed";
 import {
   createLedgerStore,
   demoNow,
+  isPersistedLedgerHealthy,
   selectBalances,
   selectClockSchedule,
   selectTreasuryValue,
@@ -433,5 +434,68 @@ describe("selectTreasuryValue", () => {
     expect(valueCents - accruedCents).toBe(cost);
     expect(valueCents).toBeGreaterThanOrEqual(cost);
     expect(valueCents).toBeLessThanOrEqual(face);
+  });
+});
+
+describe("isPersistedLedgerHealthy", () => {
+  /** A real persisted blob, produced by the store's own serializer. */
+  function persistedBlob(): string {
+    const storage = memoryStorage();
+    const store = createLedgerStore({ storage, name: "test-ledger" });
+    store.getState().resetDemo(RATES, { seed: 7, endDate: END });
+    return storage.data.get("test-ledger")!;
+  }
+
+  it("accepts what the store itself wrote", () => {
+    expect(isPersistedLedgerHealthy(persistedBlob())).toBe(true);
+  });
+
+  it("accepts an explicitly empty (never-seeded) blob", () => {
+    const storage = memoryStorage();
+    createLedgerStore({ storage, name: "test-ledger" });
+    // Nothing seeded — simulate zustand having written the empty state.
+    const blob = JSON.stringify({ state: { seededAt: null }, version: 2 });
+    expect(isPersistedLedgerHealthy(blob)).toBe(true);
+  });
+
+  it("rejects unparseable JSON and non-object roots", () => {
+    expect(isPersistedLedgerHealthy("{not json")).toBe(false);
+    expect(isPersistedLedgerHealthy('"a string"')).toBe(false);
+    expect(isPersistedLedgerHealthy("null")).toBe(false);
+    expect(isPersistedLedgerHealthy('{"state":null,"version":2}')).toBe(false);
+  });
+
+  it("rejects a seeded blob with mangled collections", () => {
+    const blob = JSON.parse(persistedBlob()) as {
+      state: Record<string, unknown>;
+      version: number;
+    };
+    const mutate = (patch: Record<string, unknown>) =>
+      JSON.stringify({ ...blob, state: { ...blob.state, ...patch } });
+    expect(isPersistedLedgerHealthy(mutate({ entries: "oops" }))).toBe(false);
+    expect(isPersistedLedgerHealthy(mutate({ auditLog: 42 }))).toBe(false);
+    expect(isPersistedLedgerHealthy(mutate({ transfers: null }))).toBe(false);
+    expect(isPersistedLedgerHealthy(mutate({ positions: {} }))).toBe(false);
+  });
+
+  it("rejects entries whose cents did not survive as bigint", () => {
+    // A blob written without the replacer: amounts land as raw strings.
+    const broken = JSON.stringify({
+      version: 2,
+      state: {
+        seededAt: "2026-07-10T00:00:00.000Z",
+        entries: [
+          {
+            id: "je:1",
+            date: "2026-07-09",
+            lines: [{ accountId: "operating", direction: "debit", amountCents: "500" }],
+          },
+        ],
+        auditLog: [],
+        transfers: {},
+        positions: [],
+      },
+    });
+    expect(isPersistedLedgerHealthy(broken)).toBe(false);
   });
 });

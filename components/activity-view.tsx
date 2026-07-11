@@ -16,6 +16,7 @@ import { DownloadIcon, XIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { KIND_LABEL, LedgerTable } from "@/components/ledger-table";
+import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { personaByEmail } from "@/components/personas";
 import { useLedger } from "@/components/use-ledger";
 import { Button } from "@/components/ui/button";
@@ -74,7 +75,7 @@ const CONTROL_CLASS =
   "h-8 rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50";
 
 export function ActivityView({ rates }: { rates: SeedRates }) {
-  const { state, ready } = useLedger(rates);
+  const { state, ready, health, recover } = useLedger(rates);
   const searchParams = useSearchParams();
   const filter = useMemo(() => parseActivityFilter(searchParams), [searchParams]);
 
@@ -106,6 +107,14 @@ export function ActivityView({ rates }: { rates: SeedRates }) {
     anchor.download = `idle-activity-${new Date().toISOString().slice(0, 10)}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
+  }
+
+  if (health === "corrupt") {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col px-4 py-6 md:px-6 md:py-8">
+        <LedgerRecoveryCard onReset={recover} />
+      </div>
+    );
   }
 
   return (

@@ -21,6 +21,7 @@
 import { PlusIcon, ZapIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { MoneyText } from "@/components/money-text";
 import { personaByEmail, usePersona } from "@/components/personas";
 import { TransferDetailDialog } from "@/components/transfer-detail";
@@ -153,7 +154,7 @@ function subscribeNever(): () => void {
 }
 
 export function TransfersView({ rates }: { rates: SeedRates }) {
-  const { state, ready } = useLedger(rates);
+  const { state, ready, health, recover } = useLedger(rates);
   const persona = usePersona();
   const now = useDemoNow(ready);
   // The hidden demo flag lives in the URL; the server snapshot is false so
@@ -273,6 +274,10 @@ export function TransfersView({ rates }: { rates: SeedRates }) {
         reason: reason.trim() === "" ? "No reason given" : reason.trim(),
       });
     });
+  }
+
+  if (health === "corrupt") {
+    return <LedgerRecoveryCard onReset={recover} />;
   }
 
   if (!ready || state.seededAt === null) {

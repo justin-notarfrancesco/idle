@@ -59,8 +59,10 @@ export {
 } from "./seed";
 
 export {
+  LEDGER_STORAGE_KEY,
   createLedgerStore,
   demoNow,
+  isPersistedLedgerHealthy,
   selectBalances,
   selectClockSchedule,
   selectTreasuryValue,

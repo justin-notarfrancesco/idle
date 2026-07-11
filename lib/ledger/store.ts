@@ -130,6 +130,53 @@ function reviver(_key: string, value: unknown): unknown {
   return value;
 }
 
+// --- persisted-blob health -----------------------------------------------------
+
+/** The localStorage key the app-wide store persists under. */
+export const LEDGER_STORAGE_KEY = "idle-ledger";
+
+/**
+ * True when a raw persisted blob will rehydrate into a usable ledger. Zustand
+ * quietly falls back to empty state on a parse failure; the UI wants to know
+ * the difference between "first visit" and "your saved demo is corrupt", so
+ * it preflights the blob with this before rehydrating and offers a reset
+ * instead of silently discarding history.
+ */
+export function isPersistedLedgerHealthy(raw: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(raw, reviver);
+    if (typeof parsed !== "object" || parsed === null) return false;
+    const state = (parsed as { state?: unknown }).state;
+    if (typeof state !== "object" || state === null) return false;
+    const data = state as Record<string, unknown>;
+    if (data.seededAt === null) return true; // explicitly empty is healthy
+    const linesSurvived = (entry: unknown): boolean => {
+      if (typeof entry !== "object" || entry === null) return false;
+      const lines = (entry as { lines?: unknown }).lines;
+      return (
+        Array.isArray(lines) &&
+        lines.every(
+          (line: unknown) =>
+            typeof line === "object" &&
+            line !== null &&
+            typeof (line as { amountCents?: unknown }).amountCents === "bigint",
+        )
+      );
+    };
+    return (
+      typeof data.seededAt === "string" &&
+      Array.isArray(data.entries) &&
+      data.entries.every(linesSurvived) &&
+      Array.isArray(data.auditLog) &&
+      typeof data.transfers === "object" &&
+      data.transfers !== null &&
+      Array.isArray(data.positions)
+    );
+  } catch {
+    return false;
+  }
+}
+
 // --- store -------------------------------------------------------------------
 
 export interface CreateLedgerStoreOptions {
@@ -325,7 +372,7 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
         };
       },
       {
-        name: options.name ?? "idle-ledger",
+        name: options.name ?? LEDGER_STORAGE_KEY,
         version: 2,
         // v1 → v2 added the demo clock; older persisted ledgers start at
         // real time. Anything else missing means a corrupt blob — reseed.

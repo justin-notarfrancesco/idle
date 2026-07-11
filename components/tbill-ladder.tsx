@@ -21,6 +21,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TriangleAlertIcon } from "lucide-react";
+import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { MoneyText } from "@/components/money-text";
 import { usePersona } from "@/components/personas";
 import { useLedger } from "@/components/use-ledger";
@@ -103,7 +104,7 @@ const PRESET_ANIMATION_MS = 500;
 
 export function TBillLadder({ rates }: { rates: SeedRates }) {
   const router = useRouter();
-  const { state, ready } = useLedger(rates);
+  const { state, ready, health, recover } = useLedger(rates);
   const persona = usePersona();
   const [amountInput, setAmountInput] = useState<string | null>(null);
   const [weights, setWeights] = useState<LadderWeights>(() =>
@@ -280,6 +281,10 @@ export function TBillLadder({ rates }: { rates: SeedRates }) {
   const moveTransition = animating
     ? "transition-[height,bottom] duration-500 ease-out"
     : undefined;
+
+  if (health === "corrupt") {
+    return <LedgerRecoveryCard onReset={recover} />;
+  }
 
   return (
     <Card data-testid="tbill-ladder">

@@ -71,7 +71,14 @@ function Brand() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  banner,
+}: {
+  children: React.ReactNode;
+  /** Degraded-mode strip rendered under the top bar (e.g. snapshot mode). */
+  banner?: React.ReactNode;
+}) {
   const pathname = usePathname();
   // The drawer remembers which route it was opened on, so navigating closes
   // it by derivation — no effect needed.
@@ -108,6 +115,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
           </div>
         </header>
+
+        {banner}
 
         {menuOpen && (
           <div className="fixed inset-0 top-14 z-10 md:hidden">

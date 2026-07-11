@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { AsOf } from "@/components/as-of";
 import { CashChart, CashChartSkeleton, type CashPoint } from "@/components/cash-chart";
+import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { MoneyText } from "@/components/money-text";
 import { StatCard, StatCardSkeleton } from "@/components/stat-card";
 import { YieldLostCounter } from "@/components/yield-lost-counter";
@@ -87,7 +88,7 @@ export function Dashboard({
   rates: SeedRates;
   freshness: RatesFreshness;
 }) {
-  const { state, ready } = useLedger(rates);
+  const { state, ready, health, recover } = useLedger(rates);
   const { freshness, refreshing } = useRatesFreshness(initialFreshness);
 
   const derived = useMemo(() => {
@@ -127,6 +128,14 @@ export function Dashboard({
         " Some figures currently come from a bundled snapshot."}
     </p>
   );
+
+  if (health === "corrupt") {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col px-4 py-6 md:px-6 md:py-8">
+        <LedgerRecoveryCard onReset={recover} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
