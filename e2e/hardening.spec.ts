@@ -13,7 +13,7 @@ test("a corrupt ledger blob offers recovery instead of silently reseeding", asyn
   await page.addInitScript(() => {
     localStorage.setItem("idle-ledger", "{definitely not json");
   });
-  await page.goto("/");
+  await page.goto("/dashboard");
 
   const card = page.getByTestId("ledger-recovery");
   await expect(card).toBeVisible();
@@ -54,7 +54,7 @@ test("snapshot mode raises the degraded-data banner", async ({ page }) => {
       }),
     }),
   );
-  await page.goto("/");
+  await page.goto("/dashboard");
   const banner = page.getByTestId("snapshot-banner");
   await expect(banner).toBeVisible();
   await expect(banner).toContainText("bundled");
@@ -62,7 +62,7 @@ test("snapshot mode raises the degraded-data banner", async ({ page }) => {
 });
 
 test("live or mixed rates show no banner", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.getByTestId("total-cash")).toContainText("$");
   await expect(page.getByTestId("snapshot-banner")).toHaveCount(0);
 });

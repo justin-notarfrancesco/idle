@@ -107,7 +107,7 @@ test("ladder → dual approval → time advance → settled", async ({ page }) =
   await expect(entryDetail).toContainText("Operating Checking");
 
   // The settled money is real on the dashboard: open T-bill positions grew.
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.getByTestId("card-treasury")).toHaveText(
     /^\$[1-9]\d{0,2}(,\d{3})*\.\d{2}$/,
   );

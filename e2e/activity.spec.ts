@@ -100,7 +100,7 @@ test("CSV export downloads the filtered trail, one line per journal line", async
 test("dashboard balances click through to the account's activity", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.getByTestId("total-cash")).toContainText("$");
   await page.getByRole("link", { name: "Operating Checking" }).click();
   await page.waitForURL("**/activity?account=operating");

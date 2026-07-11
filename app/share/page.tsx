@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MoneyText } from "@/components/money-text";
+import { SiteFooter } from "@/components/site-footer";
 import { YourNumber } from "@/components/your-number";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,25 +63,31 @@ export default function SharePage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-4 py-12">
-      <div className="flex items-center gap-2">
-        <span aria-hidden className="size-2.5 rounded-full bg-chart-1" />
-        <span className="text-sm font-semibold tracking-tight">idle</span>
-      </div>
+    <>
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-4 py-12">
+        <div className="flex items-center gap-2">
+          <span aria-hidden className="size-2.5 rounded-full bg-chart-1" />
+          <span className="text-sm font-semibold tracking-tight">idle</span>
+        </div>
 
-      <Suspense fallback={<ShareSkeleton />}>
-        <ShareContent searchParams={searchParams} />
-      </Suspense>
+        <Suspense fallback={<ShareSkeleton />}>
+          <ShareContent searchParams={searchParams} />
+        </Suspense>
 
-      <p className="text-xs text-muted-foreground">
-        Rates from the U.S. Treasury&apos;s latest 13-week bill auction, cached
-        up to 6 hours.{" "}
-        <Link href="/" className="underline underline-offset-4 hover:text-foreground">
-          See the full demo dashboard
-        </Link>
-        {" "}— simulated ledger, live market rates.
-      </p>
-    </main>
+        <p className="text-xs text-muted-foreground">
+          Rates from the U.S. Treasury&apos;s latest 13-week bill auction,
+          cached up to 6 hours.{" "}
+          <Link
+            href="/dashboard"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            See the full demo dashboard
+          </Link>
+          {" "}— simulated ledger, live market rates.
+        </p>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 

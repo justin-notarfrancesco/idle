@@ -1,0 +1,113 @@
+# Architecture decision records
+
+Short answers to the questions this codebase should raise. The decisions
+themselves are locked in [ARCHITECTURE.md](../ARCHITECTURE.md); this file is
+the reasoning. Each record is written the way I'd answer it out loud.
+
+## ADR-1: Money is integer cents in `bigint`
+
+**Why not floats?** `0.1 + 0.2 !== 0.3` is the famous version, but the real
+killer in financial UI is *accumulation*: fold six months of journal entries
+in floating point and the error compounds silently until a balance is off by
+a cent and nobody can say where. A ledger that can be off by a cent is off,
+period.
+
+**Why not `number` cents?** `Number.MAX_SAFE_INTEGER` is about $90 trillion
+in cents — safe for this demo, but "safe until someone multiplies" is not a
+type-level guarantee. `bigint` makes overflow impossible and, more usefully,
+makes *mixing* impossible: you can't accidentally add a float to a `bigint`,
+the runtime throws. The type system now enforces the architecture.
+
+**Why not a money library?** Dinero and friends are fine, but money math is
+~300 lines and the demo's whole point is showing I know where the cents go.
+Owning it also let me put the rounding policy (banker's, chosen once) and the
+largest-remainder `allocate` next to their property-based tests.
+
+## ADR-2: Rates are decimal strings, parsed only at the edges
+
+A rate like `"4.33"` is *data*, not a quantity you do arithmetic on in the
+UI. Keeping rates as strings end to end means no representation loss in
+transit, no `4.3299999` in a tooltip, and one obvious grep for everywhere
+rate arithmetic happens: the two edges where decimal.js is allowed
+(`lib/rates` ingestion, and the point where a rate meets a cent amount).
+decimal.js never leaks into the ledger domain — a `Decimal` in a journal
+entry would reintroduce exactly the ambiguity `bigint` cents removed.
+
+## ADR-3: Balances are derived, never stored
+
+`selectBalances` folds the journal on every render; there is no `balance`
+field anywhere. Storing a balance means storing a *claim* that can drift from
+the entries that justify it — then you need reconciliation, which is a
+correctness process invented to compensate for a redundancy you chose. A
+derived balance can't disagree with the books by construction. The cost is
+recomputation, which for a demo-scale journal (thousands of entries) is
+microseconds inside a `useMemo`; if it ever mattered, the fix is snapshotting
+with entry-hash invalidation, not a mutable balance column.
+
+## ADR-4: Rate data is fetched server-side only
+
+Three reasons, in order: the FRED key stays out of the client bundle
+(secrets); the browser never depends on third-party API availability or CORS
+posture (resilience); and one server cache means N users cost the upstreams
+one request per 6 hours instead of N (courtesy under free-tier rate limits).
+`getRatesBundle()` is a single `"use cache"` function with
+stale-while-revalidate — users always get an instant cached answer, and
+freshness is displayed per figure ("as of" dates) rather than promised.
+
+## ADR-5: A checked-in snapshot backs every upstream value
+
+`lib/rates/snapshot.json` is a captured bundle that any individual upstream
+failure degrades to — per value, not wholesale, so one FRED hiccup doesn't
+take Treasury data down with it. This is why the repo runs with zero API
+keys, why CI never depends on a third party, and why the demo can't be
+bricked by an API change the week someone important looks at it. The honesty
+constraint: the UI must say so (`source: live | mixed | snapshot` drives a
+banner), and a pure-snapshot bundle reports the snapshot's capture time as
+`fetchedAt`, never pretending to be fresh.
+
+## ADR-6: Transfer transitions are pure functions; the store applies outcomes
+
+Every transition takes `(transfer, context, facts)` and returns the new
+transfer plus the journal entries and audit events it produces — or a typed
+error. Purity buys three things: the maker-checker rule and the 2 PM ET
+cutoff are enforced in the machine where no UI can bypass them; every rule is
+unit-testable without mocking a store; and optimistic UI becomes safe,
+because the ledger mutation runs only after the simulated network call
+succeeds. Rollback is therefore the *absence of a commit*, never a
+compensating write — a failed request provably leaves the books untouched,
+which chaos mode (`?chaos=1`) exists to demonstrate rather than assert.
+
+## ADR-7: Zustand for the ledger, RSC for everything server-shaped
+
+Server data (rates) never touches client state — React Server Components
+fetch it and pass plain props down. The ledger is the one genuinely shared,
+client-mutable thing, so it gets the one client store. Zustand over Redux
+because the store is small and the ceremony budget was better spent on the
+domain model: no providers, no action constants, selector-level subscriptions
+for free, and a persistence middleware that handles the `bigint`-aware
+serialization the ledger needs. Redux's superpowers (middleware ecosystems,
+devtools time travel across large teams) solve problems this app doesn't
+have. Local UI concerns stay in plain `useState` — reaching for the store for
+a drawer's open flag would be the same altitude error in the other direction.
+
+## ADR-8: The ledger persists to `localStorage`, and corruption is a feature surface
+
+A backend would make the demo heavier to run and no more honest — the point
+is the frontend and the domain model, and "nothing leaves your machine" is a
+real privacy property for a money-shaped demo. Persisting client-side forced
+the failure mode a real product has anyway: what happens when stored state is
+garbage? Idle validates on rehydrate and renders an explicit recovery card
+(reseed, start over) instead of a white screen — hardened in e2e by literally
+writing garbage into the key. The seed is deterministic, so "start over"
+reproduces the same six months of history, which keeps screenshots, tests,
+and bug reports consistent.
+
+## ADR-9: Time is a first-class demo control, and it only moves forward
+
+Settlement and maturity take banking days; a demo nobody can wait two days
+for has to move time, not fake state. The clock offset advances through the
+same state machine as real time would (settle what's due, post entries,
+mature bills) — never by shortcut writes — and it never rewinds, because a
+ledger whose history can un-happen isn't a ledger. This one decision is why
+the transfer machine could stay pure: "now" is a context argument, not a
+global.

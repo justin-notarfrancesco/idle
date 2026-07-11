@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { GITHUB_URL } from "@/components/site-footer";
 import { useDemoNow } from "@/components/use-demo-clock";
 import {
   selectClockSchedule,
@@ -115,6 +116,23 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               controls: advancing the clock settles due transfers, posts their
               journal entries, and matures T-bills — through the same state
               machine, never by shortcut. The clock only moves forward.
+            </p>
+          </section>
+          <section className="flex flex-col gap-1.5">
+            <h3 className="font-medium">The fine print</h3>
+            <p className="text-muted-foreground">
+              This is a portfolio demo, not a financial product, and nothing in
+              it is investment advice. It is not affiliated with, or endorsed
+              by, any institution mentioned — including the Federal Reserve
+              Bank of St.&nbsp;Louis (FRED) and the U.S. Treasury, whose public
+              data it consumes. The source is{" "}
+              <a
+                href={GITHUB_URL}
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                MIT-licensed on GitHub
+              </a>
+              .
             </p>
           </section>
         </div>

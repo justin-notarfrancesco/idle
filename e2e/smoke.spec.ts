@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("dashboard renders real balances from the seeded ledger", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
 
   // Shell chrome: company switcher and the persistent demo badge.
   await expect(page.getByTestId("company-switcher")).toContainText(
@@ -39,7 +39,7 @@ test("dashboard renders real balances from the seeded ledger", async ({ page }) 
 });
 
 test("yield-lost popover shows the math and its inputs", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.getByRole("button", { name: "How is this calculated?" }).click();
   const popover = page.getByRole("dialog");
   await expect(popover).toContainText("balance ×");
@@ -140,12 +140,16 @@ test("the OG image route returns a PNG", async ({ request }) => {
 });
 
 test("about modal explains what's real vs simulated", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   // The badge opens the demo menu; the explainer lives one click deeper.
   await page.getByTestId("demo-badge").click();
   await page.getByTestId("about-demo").click();
   await expect(page.getByRole("dialog")).toContainText("Real: the market data");
   await expect(page.getByRole("dialog")).toContainText("Simulated: everything else");
+  // The legal boundaries live here too: not advice, not affiliated, MIT.
+  await expect(page.getByRole("dialog")).toContainText("The fine print");
+  await expect(page.getByRole("dialog")).toContainText("investment advice");
+  await expect(page.getByRole("dialog")).toContainText("MIT-licensed on GitHub");
 });
 
 test("activity view lists the seeded audit trail in the virtualized table", async ({
@@ -165,7 +169,7 @@ test("activity view lists the seeded audit trail in the virtualized table", asyn
 });
 
 test("dark mode toggles without a reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   const isDark = () =>
     page.evaluate(() => document.documentElement.classList.contains("dark"));
   const before = await isDark();

@@ -19,20 +19,22 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CompanySwitcher } from "@/components/company-switcher";
 import { DemoBadge } from "@/components/demo-badge";
+import { DemoTour } from "@/components/demo-tour";
+import { SiteFooter } from "@/components/site-footer";
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Dashboard", icon: LayoutGridIcon },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutGridIcon },
   { href: "/treasury", label: "Treasury", icon: LandmarkIcon },
   { href: "/transfers", label: "Transfers", icon: ArrowLeftRightIcon },
   { href: "/activity", label: "Activity", icon: ListIcon },
 ] as const;
 
 function isActive(pathname: string, href: string): boolean {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return pathname.startsWith(href);
 }
 
 function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
@@ -121,6 +123,7 @@ export function AppShell({
         </header>
 
         {banner}
+        <DemoTour />
 
         {menuOpen && (
           <div className="fixed inset-0 top-14 z-10 md:hidden">
@@ -136,6 +139,7 @@ export function AppShell({
         )}
 
         <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+        <SiteFooter />
       </div>
     </div>
   );

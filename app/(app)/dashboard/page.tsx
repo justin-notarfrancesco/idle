@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Dashboard } from "@/components/dashboard";
 import { getRatesBundle } from "@/lib/rates";
+
+export const metadata: Metadata = { title: "Dashboard · Idle" };
 
 /**
  * Dashboard route. `getRatesBundle()` is cached ("use cache", 6h SWR), so

@@ -95,12 +95,15 @@ export default async function TreasuryPage() {
         </div>
       </section>
 
-      <TBillLadder
-        rates={{
-          auctions: rates.auctions,
-          moneyMarketRatePct: rates.policy.sofr.value,
-        }}
-      />
+      {/* The tour's "build a ladder" stop; scroll-mt clears the sticky bar. */}
+      <div id="ladder" className="scroll-mt-16">
+        <TBillLadder
+          rates={{
+            auctions: rates.auctions,
+            moneyMarketRatePct: rates.policy.sofr.value,
+          }}
+        />
+      </div>
     </div>
   );
 }
