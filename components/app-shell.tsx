@@ -48,6 +48,7 @@ function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () =
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
+              "outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
               active
                 ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                 : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
@@ -64,7 +65,10 @@ function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () =
 
 function Brand() {
   return (
-    <Link href="/" className="flex h-14 items-center gap-2 px-6">
+    <Link
+      href="/"
+      className="flex h-14 items-center gap-2 rounded-lg px-6 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+    >
       <span className="text-[15px] font-semibold tracking-tight">idle</span>
       <span className="mt-1.5 size-1.5 rounded-full bg-chart-1" aria-hidden="true" />
     </Link>

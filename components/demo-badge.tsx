@@ -161,7 +161,7 @@ export function DemoBadge() {
       <Popover>
         <PopoverTrigger
           data-testid="demo-badge"
-          className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <InfoIcon className="size-3" />
           <span className="max-sm:hidden">

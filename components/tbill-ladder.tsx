@@ -628,10 +628,10 @@ function LiquidityTimeline({ plan, todayET }: { plan: LadderPlan; todayET: strin
   const x = (term: BillTerm) => 24 + (LT_W - 48) * frac(term);
   return (
     <>
+      {/* Decorative to assistive tech — the sr-only table below is the data. */}
       <svg
         viewBox={`0 0 ${LT_W} ${LT_H}`}
         className="h-auto w-full"
-        role="img"
         aria-hidden="true"
         data-testid="liquidity-timeline"
       >

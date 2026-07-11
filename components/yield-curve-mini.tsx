@@ -57,12 +57,8 @@ export function YieldCurveMini({ auctions }: { auctions: readonly BillAuction[] 
 
   return (
     <>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
-        role="img"
-        aria-hidden="true"
-      >
+      {/* Decorative to assistive tech — the sr-only table below is the data. */}
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" aria-hidden="true">
         <path
           d={line}
           fill="none"
