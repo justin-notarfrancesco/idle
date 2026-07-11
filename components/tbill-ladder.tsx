@@ -701,7 +701,7 @@ function LiquidityTimeline({ plan, todayET }: { plan: LadderPlan; todayET: strin
                 textAnchor={anchor}
                 className="fill-positive text-[9px]"
               >
-                +{formatMoneyCompact(money(rung.earningsCents))} earned
+                +{formatMoneyCompact(money(rung.earningsCents))}
               </text>
               <text
                 x={tx}
