@@ -103,6 +103,21 @@ describe("buildActivityRows", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].entry).toBeUndefined();
     expect(rows[0].accountIds).toEqual([]);
+
+    const transitions = buildActivityRows({
+      auditLog: [
+        event({
+          seq: 0,
+          kind: "transfer_transition",
+          refId: "tr:ghost",
+          description: "orphaned transition",
+        }),
+      ],
+      entries: [],
+      transfers: {},
+    });
+    expect(transitions[0].transfer).toBeUndefined();
+    expect(transitions[0].accountIds).toEqual([]);
   });
 
   it("nets a two-line entry to money in/out on the touched account", () => {
@@ -125,6 +140,26 @@ describe("buildActivityRows", () => {
     expect(rows[0].accountIds).toEqual(["operating"]);
     // The posting date wins over the audit timestamp's date.
     expect(rows[0].date).toBe("2026-07-06");
+  });
+
+  it("an entry with no net internal effect carries no amount", () => {
+    const rows = buildActivityRows({
+      auditLog: [event({ seq: 0, kind: "journal_entry", refId: "je:ext" })],
+      entries: [
+        entry({
+          id: "je:ext",
+          date: "2026-07-06",
+          lines: [
+            { accountId: "ext:vendors", direction: "debit", amountCents: 10_00n },
+            { accountId: "ext:revenue", direction: "credit", amountCents: 10_00n },
+          ],
+        }),
+      ],
+      transfers: {},
+    });
+    expect(rows[0].amountCents).toBeUndefined();
+    expect(rows[0].direction).toBeUndefined();
+    expect(rows[0].accountIds).toEqual([]);
   });
 
   it("nets an internal move to its destination side", () => {
