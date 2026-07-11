@@ -12,15 +12,50 @@
  * layout shift.
  */
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo } from "react";
 import { AsOf } from "@/components/as-of";
-import { CashChart, CashChartSkeleton, type CashPoint } from "@/components/cash-chart";
+import { CashChartSkeleton, type CashPoint } from "@/components/cash-chart";
+
+// Everything below the fold that carries its own interaction code splits out
+// of the critical chunk: the chart's hover/keyboard layer, the live yield
+// counter (and its explainer popover), and the share widget. Their data
+// waits on ledger hydration anyway, so the skeletons are the first paint
+// either way — but the hero paints sooner for the code they no longer ship.
+const CashChart = dynamic(
+  () => import("@/components/cash-chart").then((m) => m.CashChart),
+  { loading: () => <CashChartSkeleton height={CHART_HEIGHT} /> },
+);
+const YieldLostCounter = dynamic(
+  () =>
+    import("@/components/yield-lost-counter").then((m) => m.YieldLostCounter),
+  {
+    loading: () => (
+      <>
+        <div className="flex h-9 items-center">
+          <Skeleton className="h-7 w-40" />
+        </div>
+        <div className="flex h-4 items-center">
+          <Skeleton className="h-3 w-64" />
+        </div>
+      </>
+    ),
+  },
+);
+const YourNumber = dynamic(
+  () => import("@/components/your-number").then((m) => m.YourNumber),
+  {
+    loading: () => (
+      <div className="flex h-28 items-center">
+        <Skeleton className="h-20 w-full max-w-56" />
+      </div>
+    ),
+  },
+);
 import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { MoneyText } from "@/components/money-text";
 import { StatCard, StatCardSkeleton } from "@/components/stat-card";
-import { YieldLostCounter } from "@/components/yield-lost-counter";
-import { YourNumber } from "@/components/your-number";
 import { useLedger } from "@/components/use-ledger";
 import {
   useRatesFreshness,
@@ -142,18 +177,31 @@ export function Dashboard({
       {/* Hero: the one number this product exists to show. */}
       <section aria-label="Total cash position" className="flex flex-col gap-1">
         <div className="text-sm text-muted-foreground">Total cash position</div>
-        {derived === null ? (
-          <>
-            <div className="flex h-10 items-center">
-              <Skeleton className="h-8 w-64" />
-            </div>
-            <div className="flex h-5 items-center">
-              <Skeleton className="h-3 w-40" />
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="text-[2rem]/10 font-semibold tracking-tight" data-testid="total-cash">
+        {/* One persistent block for the hero number. While the ledger
+            hydrates it shows masked money (not a gray bar): the page's
+            largest text paints server-side, so LCP lands at first paint.
+            The block itself must never be detached during the swap —
+            replacing it would invalidate the LCP candidate and re-anchor
+            LCP to the post-hydration paint — so only the inline children
+            change. The mask uses the system font (no webfont repaint) and
+            enough tracking to stay at least as wide as the real amount. */}
+        <div className="relative text-[2rem]/10 font-semibold tracking-tight">
+          <span
+            className="tracking-[0.45em] text-muted-foreground/40 select-none"
+            style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
+            aria-hidden="true"
+          >
+            $•,•••,•••.••
+          </span>
+          {derived !== null && (
+            // Painted OVER the mask, not swapped in: unpainting the mask
+            // would invalidate it as the LCP candidate and re-anchor LCP to
+            // this post-hydration paint. The overlay is opaque and spans the
+            // full row, so the visual result is identical to a swap.
+            <span
+              className="absolute inset-0 flex items-center bg-background"
+              data-testid="total-cash"
+            >
               {/* The hero traces to the books like every other number. */}
               <Link
                 href="/activity"
@@ -162,22 +210,26 @@ export function Dashboard({
               >
                 <MoneyText cents={derived.total} />
               </Link>
-            </div>
-            <div className="flex h-5 items-baseline gap-1.5 text-sm text-muted-foreground">
-              {derived.thirtyDaysAgo !== null && (
-                <>
-                  <MoneyText
-                    cents={derived.total - derived.thirtyDaysAgo}
-                    compact
-                    signed
-                    className="text-[13px]"
-                  />
-                  <span className="text-[13px]">vs 30 days ago</span>
-                </>
-              )}
-            </div>
-          </>
-        )}
+            </span>
+          )}
+        </div>
+        <div className="flex h-5 items-baseline gap-1.5 text-sm text-muted-foreground">
+          {derived === null ? (
+            <Skeleton className="h-3 w-40" />
+          ) : (
+            derived.thirtyDaysAgo !== null && (
+              <>
+                <MoneyText
+                  cents={derived.total - derived.thirtyDaysAgo}
+                  compact
+                  signed
+                  className="text-[13px]"
+                />
+                <span className="text-[13px]">vs 30 days ago</span>
+              </>
+            )
+          )}
+        </div>
       </section>
 
       {/* Per-account balances, derived from the journal. */}
