@@ -1,28 +1,52 @@
 # Idle
 
-**Live demo: <https://idle-woad.vercel.app>** — no sign-up, no API keys, nothing real moves.
+**Treasury automation for startups.** Cash sitting in a startup checking
+account earns roughly nothing while 13-week Treasury bills pay real yield —
+at today's rates, $2M of idle cash forgoes tens of thousands of dollars a
+year. Idle quantifies that number live and is building the tooling to act on
+it: T-bill ladders, maker-checker transfer controls, and an audit trail,
+designed for the startup CFO rather than a bank's treasury desk.
 
-I spent five years building financial UI at JPMorgan Chase, where the money
-was real and the tooling had decades of institutional weight behind it. Idle
-is what I think the other end of the market deserves: the treasury dashboard
-a startup CFO should have for the cash sitting in checking — live Treasury
-bill rates, a ladder builder, maker-checker transfer controls, and an audit
-trail — built end to end by one person to show what that takes. The company
-is fictional and the ledger is simulated, but every rate is real and every
-cent is accounted for.
+**Try the interactive demo: <https://idle-woad.vercel.app>** — no sign-up, no
+API keys. The demo runs on a sample company (Meridian Robotics) with a
+simulated ledger, priced from live market rates. Nothing in it moves real
+money.
 
-## What's real vs. what's simulated
+To join the early-access waitlist, email
+[justin@notar.nyc](mailto:justin@notar.nyc?subject=Idle%20early%20access).
+
+## Product status
+
+Honest accounting of what's live versus what's in development:
+
+**Live today**
+
+- The interactive demo: live SOFR, fed funds, T-bill auction, and yield-curve
+  data; a deterministic sample ledger; the full transfer state machine with
+  dual approval and settlement; the T-bill ladder builder; yield-lost
+  analytics on any balance you type.
+- All of the money math — it's the same code real balances will run on.
+
+**In development** (not live — the demo simulates these)
+
+- Waitlist and user accounts.
+- Read-only bank connections, so the yield-lost and ladder analytics run
+  against your actual balances.
+- Real money movement, which requires a licensed partner and will not ship
+  before that footing exists.
+
+## What's real vs. what's simulated in the demo
 
 | Real                                                                                     | Simulated                                                                                         |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| SOFR and the effective fed funds rate, from [FRED](https://fred.stlouisfed.org)          | Meridian Robotics, the startup, and everyone who works there                                        |
+| SOFR and the effective fed funds rate, from [FRED](https://fred.stlouisfed.org)          | Meridian Robotics, the sample company, and everyone who works there                                 |
 | T-bill auction results (discount + investment rates, by CUSIP), from Treasury FiscalData | The double-entry ledger: ~6 months of deterministic history, seeded and stored in your browser      |
 | The daily par yield curve, from treasury.gov                                             | Transfers and settlement — a state machine with a 2 PM ET cutoff, dual approval, and banking days   |
 | All the math: bond-equivalent yield, accrual, allocation, day-count conventions          | The "bank connection": a simulated network layer (add `?chaos=1` for a 20% failure rate)            |
 | The yield-lost figures — the real opportunity cost at today's rates                      | The demo clock: advance time to watch transfers settle and bills mature                             |
 
-Nothing leaves your machine: no real accounts exist, and the ledger lives in
-`localStorage`.
+Nothing leaves your machine: no real accounts exist, and the demo ledger
+lives in `localStorage`.
 
 ## The engineering tour
 
@@ -152,6 +176,8 @@ Vercel.
 
 ## License & disclaimer
 
-MIT. Idle is a portfolio demo, not a financial product; nothing in it is
+MIT. The demo simulates all money movement — Idle does not yet hold, move,
+or invest customer funds, and nothing in this repository or the demo is
 investment advice. Not affiliated with or endorsed by any institution
-mentioned — including FRED, the U.S. Treasury, or JPMorgan Chase.
+mentioned — including FRED and the U.S. Treasury, whose public data it
+consumes.
