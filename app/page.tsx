@@ -2,25 +2,26 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon, BookOpenIcon } from "lucide-react";
-import { GITHUB_URL, SiteFooter } from "@/components/site-footer";
+import { GITHUB_URL, SiteFooter, WAITLIST_URL } from "@/components/site-footer";
 import { YourNumber } from "@/components/your-number";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { thirteenWeekBillYield } from "@/lib/analysis";
 import { getRatesBundle } from "@/lib/rates";
+import { cn } from "@/lib/utils";
 
 /**
- * The landing page: everything a stranger needs in one screen — what this
- * is, that the rates are real, that the money is not, and two doors: the
- * demo itself and the write-up of how it's built. The yield-lost widget is
- * the hook; it runs the same math as the app on whatever balance the reader
- * types, at the same cached live rates.
+ * The landing page: everything a stranger needs in one screen — the problem
+ * (idle cash forgoes yield), that the rates are real, that the demo is a
+ * demo, and two doors: try it now or join the waitlist. The yield-lost
+ * widget is the hook; it runs the same math as the app on whatever balance
+ * the reader types, at the same cached live rates.
  */
 
 export const metadata: Metadata = {
   title: "Idle — your startup's idle cash, at live market rates",
   description:
-    "A demo treasury dashboard: simulated ledger, live FRED and U.S. Treasury rates, and floating-point-free money math. See what idle checking cash forgoes in a year.",
+    "Idle is treasury automation for startups. See what your idle checking cash forgoes in a year at live FRED and U.S. Treasury rates, then try the interactive demo.",
   openGraph: {
     images: [{ url: "/api/og", width: 1200, height: 630 }],
   },
@@ -47,10 +48,13 @@ export default async function LandingPage() {
               Your startup&apos;s idle cash, at live market rates
             </h1>
             <p className="text-muted-foreground text-pretty">
-              A treasury dashboard for a fictional startup: T-bill ladders,
-              maker-checker transfers, and a double-entry ledger — priced from
-              real FRED and U.S. Treasury data, with money math that never
-              touches a float. Nothing real moves; the tour explains itself.
+              Cash parked in checking earns almost nothing while T-bills pay
+              real yield. Idle is treasury automation for startups: T-bill
+              ladders, maker-checker transfers, and a double-entry ledger —
+              priced from live FRED and U.S. Treasury data, with money math
+              that never touches a float. You&apos;re viewing the interactive
+              demo (sample company: Meridian Robotics); the tour explains
+              itself.
             </p>
           </div>
 
@@ -60,13 +64,23 @@ export default async function LandingPage() {
               data-testid="open-demo"
               className={buttonVariants({ size: "lg" })}
             >
-              Open the demo <ArrowRightIcon data-icon="inline-end" />
+              Try the live demo <ArrowRightIcon data-icon="inline-end" />
             </Link>
             <a
-              href={`${GITHUB_URL}#readme`}
-              className={buttonVariants({ variant: "outline", size: "lg" })}
+              href={WAITLIST_URL}
+              data-testid="join-waitlist"
+              // Raw buttonVariants skips the Button component's cn(); without
+              // tailwind-merge the base border-transparent beats the outline
+              // variant's border-border.
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
             >
-              <BookOpenIcon data-icon="inline-start" /> Read how it&apos;s built
+              Join the waitlist
+            </a>
+            <a
+              href={`${GITHUB_URL}#readme`}
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              <BookOpenIcon className="size-4" /> Read how it&apos;s built
             </a>
           </div>
 

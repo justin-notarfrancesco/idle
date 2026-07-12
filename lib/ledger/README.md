@@ -1,6 +1,6 @@
 # lib/ledger
 
-The simulated internal state of **Meridian Robotics** — the fictional
+The simulated internal state of **Meridian Robotics** — the sample
 seed-stage startup ($14M raised) the demo dashboards. Nothing in this module
 moves real money; it is a simulation over live public rate data. Everything
 is client-safe, and pure except the Zustand store; rate types come from

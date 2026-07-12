@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { GITHUB_URL } from "@/components/site-footer";
+import { GITHUB_URL, WAITLIST_URL } from "@/components/site-footer";
 import { useDemoNow } from "@/components/use-demo-clock";
 import {
   selectClockSchedule,
@@ -83,8 +83,9 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
         <DialogHeader>
           <DialogTitle>About this demo</DialogTitle>
           <DialogDescription>
-            Idle looks like a treasury product, but it moves no money. Here is
-            exactly where the line sits.
+            This demo runs on a sample ledger with live market rates — moving
+            real money is what Idle is building. Here is exactly where the
+            line sits today.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 text-sm">
@@ -101,12 +102,19 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
           <section className="flex flex-col gap-1.5">
             <h3 className="font-medium">Simulated: everything else</h3>
             <p className="text-muted-foreground">
-              Meridian Robotics is fictional. Its accounts, balances,
+              Meridian Robotics is a sample company. Its accounts, balances,
               transfers, and T-bill positions come from a deterministic
               double-entry ledger seeded in your browser and stored locally —
               about six months of plausible startup history, priced from the
               real rates above. Nothing leaves your machine, and no real
-              accounts exist.
+              accounts exist.{" "}
+              <a
+                href={WAITLIST_URL}
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                Sign up for early access
+              </a>{" "}
+              to connect real accounts when that ships.
             </p>
           </section>
           <section className="flex flex-col gap-1.5">
@@ -121,11 +129,12 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
           <section className="flex flex-col gap-1.5">
             <h3 className="font-medium">The fine print</h3>
             <p className="text-muted-foreground">
-              This is a portfolio demo, not a financial product, and nothing in
-              it is investment advice. It is not affiliated with, or endorsed
-              by, any institution mentioned — including the Federal Reserve
-              Bank of St.&nbsp;Louis (FRED) and the U.S. Treasury, whose public
-              data it consumes. The source is{" "}
+              This demo moves no real money — Idle does not yet hold, move, or
+              invest customer funds — and nothing in it is investment advice.
+              Idle is not affiliated with, or endorsed by, any institution
+              mentioned — including the Federal Reserve Bank of
+              St.&nbsp;Louis (FRED) and the U.S. Treasury, whose public data it
+              consumes. The source is{" "}
               <a
                 href={GITHUB_URL}
                 className="underline underline-offset-4 hover:text-foreground"

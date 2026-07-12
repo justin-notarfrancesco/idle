@@ -1,7 +1,8 @@
 # Architecture
 
-Idle is a **demo** treasury dashboard for a fictional startup. It consumes live
-public rate data and simulates everything else — nothing here moves real money.
+Idle is treasury automation for startups. What ships today is the public
+interactive demo (sample company: Meridian Robotics): it consumes live public
+rate data and simulates everything else — nothing here moves real money.
 
 These decisions are locked. Changing one requires updating this file in the
 same PR.

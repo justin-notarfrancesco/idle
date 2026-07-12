@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("landing page tells the whole story on one screen", async ({ page }) => {
   await page.goto("/");
 
-  // The pitch, the honesty marker, and both doors.
+  // The pitch, the demo notice, and both doors: try it or join the waitlist.
   await expect(
     page.getByRole("heading", {
       name: "Your startup's idle cash, at live market rates",
@@ -11,6 +11,7 @@ test("landing page tells the whole story on one screen", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Demo — simulated ledger, live market rates")).toBeVisible();
   await expect(page.getByTestId("open-demo")).toBeVisible();
+  await expect(page.getByTestId("join-waitlist")).toHaveAttribute("href", /^mailto:/);
   await expect(page.getByRole("link", { name: /Read how it's built/ })).toHaveAttribute(
     "href",
     /github\.com/,
@@ -26,7 +27,7 @@ test("landing page tells the whole story on one screen", async ({ page }) => {
   );
 });
 
-test("Open the demo lands on the dashboard with the 3-step tour", async ({ page }) => {
+test("Try the live demo lands on the dashboard with the 3-step tour", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("open-demo").click();
   await page.waitForURL("**/dashboard");

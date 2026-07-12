@@ -32,30 +32,33 @@ just moved.
 
 ## Show HN
 
-Suggested title (79 chars, fits HN's 80 limit):
+Suggested title (fits HN's 80 limit):
 
-> Show HN: A treasury dashboard demo with live Treasury rates and float-free money math
+> Show HN: Idle – treasury automation for startups (live demo, real T-bill rates)
 
 Alternate if that reads awkwardly:
 
-> Show HN: Idle – treasury dashboard demo, live T-bill rates, no floats near money
+> Show HN: Idle – what your startup's idle cash forgoes, at live T-bill rates
 
-First comment (post immediately, sets the frame): what's real (FRED/Treasury
-data, the yield math) vs simulated (ledger, settlement), the bigint-cents +
-`allocate` story, the pure transfer state machine, and an invitation to break
-the ladder builder — link `docs/decisions.md` for the why-questions.
+First comment (post immediately, sets the frame): what Idle is building and
+what's live today — the interactive demo on a sample company; what's real
+(FRED/Treasury data, the yield math) vs simulated (ledger, settlement), the
+bigint-cents + `allocate` story, the pure transfer state machine, and an
+invitation to break the ladder builder — link `docs/decisions.md` for the
+why-questions. Say plainly that real bank connections are in development and
+nothing moves real money yet.
 
 ## Tweet thread (5 tweets, the yield-lost hook)
 
 1. Your startup has $2M sitting in a checking account earning 0.01%.
    At today's 13-week T-bill rate, that's roughly $75k/year you're choosing
-   not to earn. I built a demo treasury dashboard that shows the number
-   ticking up live: [prod URL]
+   not to earn. I'm building Idle to fix that — the live demo shows the
+   number ticking up: [prod URL]
 
 2. The rates are real — SOFR from FRED, T-bill auctions from the U.S.
-   Treasury, fetched server-side and cached. The company and ledger are
-   simulated. The demo says which is which, everywhere, with per-figure
-   "as of" stamps.
+   Treasury, fetched server-side and cached. The sample company and its
+   ledger are simulated; real bank connections are what we're building. The
+   demo says which is which, everywhere, with per-figure "as of" stamps.
 
 3. Fintech UI rule I refuse to break: no floats near money. Every amount is
    integer cents in a `bigint`; splitting $500k across a 6-rung T-bill

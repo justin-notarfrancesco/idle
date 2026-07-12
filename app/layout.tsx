@@ -22,7 +22,8 @@ export const metadata: Metadata = {
       : "http://localhost:3000",
   ),
   title: "Idle",
-  description: "Demo treasury dashboard for a fictional startup",
+  description:
+    "Treasury automation for startups — live market rates, T-bill ladders, and transfer controls. Try the interactive demo.",
 };
 
 /**
