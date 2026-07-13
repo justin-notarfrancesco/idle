@@ -49,11 +49,9 @@ export default async function LandingPage() {
             </h1>
             <p className="text-muted-foreground text-pretty">
               Idle cash is a silent expense: checking earns next to nothing
-              while T-bills pay real yield. Idle is treasury automation for
-              startups — T-bill ladders, maker-checker transfer controls, and
+              while T-bills pay real yield. <b>Idle is treasury automation for
+              startups</b> — T-bill ladders, maker-checker transfer controls, and
               a to-the-cent ledger, priced from live U.S. Treasury rates.
-              Explore the interactive demo (sample company: Meridian
-              Robotics).
             </p>
           </div>
 
