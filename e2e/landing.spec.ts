@@ -11,7 +11,7 @@ test("landing page tells the whole story on one screen", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Demo — simulated ledger, live market rates")).toBeVisible();
   await expect(page.getByTestId("open-demo")).toBeVisible();
-  await expect(page.getByTestId("join-waitlist")).toHaveAttribute("href", /^mailto:/);
+  await expect(page.getByTestId("join-waitlist")).toHaveAttribute("href", "/waitlist");
   await expect(page.getByRole("link", { name: /Read how it's built/ })).toHaveAttribute(
     "href",
     /github\.com/,

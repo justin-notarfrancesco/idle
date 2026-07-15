@@ -5,12 +5,14 @@
  * at length.
  */
 
+import Link from "next/link";
+
 export const GITHUB_URL = "https://github.com/justin-notarfrancesco/idle";
 
-// Interim waitlist channel until real email capture ships; every
-// "join the waitlist" CTA routes here so there is one place to swap.
-export const WAITLIST_URL =
-  "mailto:justin@notar.nyc?subject=Idle%20early%20access";
+// Every "join the waitlist" CTA routes here so there is one place to swap.
+// Clerk owns the list: /waitlist renders <Waitlist> and, with waitlist mode
+// on, is where gated sign-ups land.
+export const WAITLIST_URL = "/waitlist";
 
 export function SiteFooter() {
   return (
@@ -23,12 +25,12 @@ export function SiteFooter() {
         interactive demo — a sample ledger priced from live public rate data.
         Nothing here moves real money, and nothing here is investment advice.
         Not affiliated with or endorsed by any institution mentioned.{" "}
-        <a
+        <Link
           href={WAITLIST_URL}
           className="underline underline-offset-4 hover:text-foreground"
         >
           Join the waitlist
-        </a>
+        </Link>
         {" · "}
         <a
           href={GITHUB_URL}
