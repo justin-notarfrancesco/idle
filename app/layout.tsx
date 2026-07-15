@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
+import { clerkAppearance } from "@/components/clerk-appearance";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
@@ -54,7 +56,24 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
       <body className="min-h-full flex flex-col">
-        <TooltipProvider>{children}</TooltipProvider>
+        {/*
+          Cache Components: `<ClerkProvider>` lives inside <body>, not around
+          <html>, so the shell stays statically prerenderable (Clerk 7 no
+          longer forces dynamic rendering). Public routes never call `auth()`,
+          so the landing/demo keep their static, cached behavior. Auth entry
+          points and the post-auth landing are configured here so redirects
+          resolve the same from server helpers and client components.
+        */}
+        <ClerkProvider
+          appearance={clerkAppearance}
+          signInUrl="/sign-in"
+          signUpUrl="/sign-up"
+          signInFallbackRedirectUrl="/app"
+          signUpFallbackRedirectUrl="/app"
+          afterSignOutUrl="/"
+        >
+          <TooltipProvider>{children}</TooltipProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

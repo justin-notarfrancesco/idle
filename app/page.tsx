@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon, BookOpenIcon } from "lucide-react";
+import { AuthNav } from "@/components/auth-nav";
 import { GITHUB_URL, SiteFooter, WAITLIST_URL } from "@/components/site-footer";
 import { YourNumber } from "@/components/your-number";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,7 +34,13 @@ export default async function LandingPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-6 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
+      <header
+        data-testid="landing-auth-nav"
+        className="mx-auto flex w-full max-w-6xl justify-end px-6 pt-5"
+      >
+        <AuthNav />
+      </header>
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-6 pt-6 pb-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
         <section className="flex flex-col gap-6">
           <div className="flex items-center gap-2">
             <span className="text-[15px] font-semibold tracking-tight">idle</span>
