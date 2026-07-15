@@ -25,6 +25,14 @@ jobs:
   e2e:
     name: Playwright smoke test
     runs-on: ubuntu-latest
+    # Clerk keys reach both `pnpm build` (the publishable key is baked into the
+    # client bundle) and `pnpm start` (the secret key is read per request). Use
+    # the Clerk *development* instance keys here. Without them the app falls
+    # back to Clerk's keyless mode, which strips query params on cold loads and
+    # fails the demo's URL-share specs.
+    env:
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
