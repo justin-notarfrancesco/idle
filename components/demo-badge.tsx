@@ -17,6 +17,7 @@ import {
   InfoIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Dialog,
   DialogContent,
@@ -108,12 +109,12 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               about six months of plausible startup history, priced from the
               real rates above. Nothing leaves your machine, and no real
               accounts exist.{" "}
-              <a
+              <Link
                 href={WAITLIST_URL}
                 className="underline underline-offset-4 hover:text-foreground"
               >
                 Sign up for early access
-              </a>{" "}
+              </Link>{" "}
               to connect real accounts when that ships.
             </p>
           </section>
