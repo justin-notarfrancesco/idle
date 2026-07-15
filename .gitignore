@@ -47,3 +47,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# clerk configuration (can include secrets)
+/.clerk/
