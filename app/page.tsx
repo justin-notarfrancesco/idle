@@ -70,7 +70,7 @@ export default async function LandingPage() {
             >
               Try the live demo <ArrowRightIcon data-icon="inline-end" />
             </Link>
-            <a
+            <Link
               href={WAITLIST_URL}
               data-testid="join-waitlist"
               // Raw buttonVariants skips the Button component's cn(); without
@@ -79,7 +79,7 @@ export default async function LandingPage() {
               className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
             >
               Join the waitlist
-            </a>
+            </Link>
             <a
               href={`${GITHUB_URL}#readme`}
               className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
