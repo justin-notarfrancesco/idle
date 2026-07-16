@@ -161,12 +161,15 @@ get a [free key](https://fred.stlouisfed.org/docs/api/api_key.html) and put
 | `pnpm lint`      | ESLint                                  |
 | `pnpm test`      | Vitest unit tests (with coverage gates) |
 | `pnpm test:e2e`  | Playwright e2e (needs a build)          |
+| `pnpm test:db`   | Ledger integration tests against a real Postgres (`TEST_DATABASE_URL`) |
+| `pnpm db:migrate` | Apply checked-in migrations to `DATABASE_URL` |
 
 ## Stack & further reading
 
 Next.js App Router (Cache Components) · TypeScript strict · Tailwind +
-shadcn/ui · Zustand · Vitest + fast-check · Playwright · GitHub Actions ·
-Vercel.
+shadcn/ui · Zustand · Neon Postgres + Drizzle (customer ledger persistence;
+the demo ledger stays seeded in-browser) · Vitest + fast-check · Playwright ·
+GitHub Actions · Vercel.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — the locked decisions
 - [docs/decisions.md](docs/decisions.md) — ADRs: the why behind each one

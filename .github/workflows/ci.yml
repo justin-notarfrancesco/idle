@@ -22,6 +22,57 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+  ledger-db:
+    name: Ledger integration tests (Neon branch per PR)
+    runs-on: ubuntu-latest
+    # Branch-per-PR needs a PR; pushes to main are covered by the branch's
+    # run before merge.
+    if: github.event_name == 'pull_request'
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+    steps:
+      # The secrets context is not available in a job-level `if`, so gate
+      # each step instead: without Neon credentials the job succeeds as an
+      # explicit skip rather than failing every fork PR.
+      - name: Check for Neon credentials
+        id: neon
+        run: |
+          if [ -n "$NEON_API_KEY" ] && [ -n "$NEON_PROJECT_ID" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::NEON_API_KEY / NEON_PROJECT_ID secrets not configured — skipping the Postgres integration suite."
+          fi
+      - uses: actions/checkout@v7
+        if: steps.neon.outputs.available == 'true'
+      - uses: pnpm/action-setup@v6
+        if: steps.neon.outputs.available == 'true'
+        with:
+          version: 10
+      - uses: actions/setup-node@v6
+        if: steps.neon.outputs.available == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.neon.outputs.available == 'true'
+      - name: Create Neon branch for this PR
+        if: steps.neon.outputs.available == 'true'
+        id: create-branch
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ secrets.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: ci/pr-${{ github.event.number }}
+      # The suite applies the checked-in migrations itself (beforeAll), then
+      # exercises the ledger against the real branch database.
+      - name: Run integration tests
+        if: steps.neon.outputs.available == 'true'
+        env:
+          TEST_DATABASE_URL: ${{ steps.create-branch.outputs.db_url }}
+        run: pnpm test:db
+
   e2e:
     name: Playwright smoke test
     runs-on: ubuntu-latest

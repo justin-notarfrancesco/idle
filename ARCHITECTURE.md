@@ -37,12 +37,38 @@ same PR.
   store for the shared simulation state.
 - **No Redux.**
 
+## 4. Customer ledgers persist in Postgres; the demo stays in memory
+
+- One backend interface, two implementations, both running the same pure
+  transfer state machine (`lib/ledger/transfers.ts`):
+  - **Demo** (Meridian Robotics): the seeded in-memory store, persisted to
+    localStorage. Simulated, labeled as such, and staying that way.
+  - **Customers**: Neon Postgres via Drizzle (`lib/db`, `lib/ledger/postgres.ts`).
+- The database repeats the domain invariants in DDL: cents are `BIGINT`
+  columns (never numeric/float — §1 extends to disk), journal lines carry a
+  positive-amount check, and `ledger_entries`/`ledger_lines`/`audit_events`/
+  `transfer_events` are append-only via triggers. Balances are never stored,
+  in any implementation — always derived from journal lines.
+- Transfers are event-sourced: the `transfers` row is a projection; every
+  transition is an immutable `transfer_events` row. The settlement date is
+  stamped at initiation from the 2 PM ET cutoff and never recomputed.
+- **Tenancy is structural.** Every customer-data row carries `org_id`,
+  foreign keys are composite on `(org_id, …)`, and a query-layer backend is
+  bound to exactly one organization at construction — cross-org reads are
+  impossible by construction, not by review.
+- `DATABASE_URL` is server-only; `lib/db` and `lib/ledger/server.ts` are
+  poisoned with `server-only`. Migrations are checked in (`drizzle/`), and
+  the ledger integration suite runs against a real Postgres in CI (a Neon
+  branch per PR).
+
 ## Directory map
 
-| Path          | Contents                                              |
-| ------------- | ----------------------------------------------------- |
-| `lib/money`   | Money math — integer cents as `bigint`                |
-| `lib/rates`   | FRED / Treasury FiscalData clients (server-only)      |
-| `lib/ledger`  | Domain model: accounts, positions, simulation         |
-| `app`         | Next.js App Router routes                             |
-| `components`  | Shared React components (`components/ui` = shadcn/ui) |
+| Path          | Contents                                                  |
+| ------------- | --------------------------------------------------------- |
+| `lib/money`   | Money math — integer cents as `bigint`                    |
+| `lib/rates`   | FRED / Treasury FiscalData clients (server-only)          |
+| `lib/ledger`  | Domain model: accounts, positions, demo + Postgres ledger |
+| `lib/db`      | Drizzle schema and client for Neon Postgres (server-only) |
+| `drizzle`     | Checked-in SQL migrations (generated + custom triggers)   |
+| `app`         | Next.js App Router routes                                 |
+| `components`  | Shared React components (`components/ui` = shadcn/ui)     |
