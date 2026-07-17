@@ -81,7 +81,7 @@ export interface JournalEntry {
 // ---------------------------------------------------------------------------
 // Audit trail
 
-export type AuditKind = "journal_entry" | "transfer_transition" | "demo";
+export type AuditKind = "journal_entry" | "transfer_transition" | "demo" | "org";
 
 /** An audit event as produced by domain code, before the log assigns `seq`. */
 export interface AuditEventInput {
@@ -94,6 +94,12 @@ export interface AuditEventInput {
   readonly description: string;
   /** The journal entry or transfer this event refers to, if any. */
   readonly refId?: string;
+  /**
+   * Where the action came from, when known — e.g. `"203.0.113.9 · Chrome on
+   * macOS"`. Recorded for real workspaces (who did what, when, **from
+   * where**); demo events omit it.
+   */
+  readonly source?: string;
 }
 
 /** An event in the immutable audit log. `seq` is a dense append order. */
@@ -169,6 +175,11 @@ export interface Transfer {
 }
 
 export type TransferError =
+  | {
+      /** The caller's role may not move money (viewers are read-only). */
+      readonly code: "forbidden";
+      readonly role: string;
+    }
   | {
       readonly code: "illegal_transition";
       readonly status: TransferStatus;

@@ -11,7 +11,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:db": "vitest run --no-coverage lib/ledger/postgres.test.ts",
+    "test:db": "vitest run --no-coverage --fileParallelism=false lib/ledger/postgres.test.ts lib/orgs/service.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },

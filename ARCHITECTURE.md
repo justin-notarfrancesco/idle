@@ -56,6 +56,14 @@ same PR.
   foreign keys are composite on `(org_id, …)`, and a query-layer backend is
   bound to exactly one organization at construction — cross-org reads are
   impossible by construction, not by review.
+- **Membership lives in Postgres; identity lives in Clerk.** Organizations,
+  members (owner / admin / viewer), and email invitations are rows in our
+  database keyed by Clerk user ids (`lib/orgs`). Roles are enforced
+  server-side at the ledger boundary — a viewer's backend is read-only by
+  construction (`guardLedger`), never merely by hidden buttons — and every
+  membership change appends an `org` audit event. Audit events record who,
+  what, when, and from where (request IP · client) in the same append-only
+  log as the books.
 - `DATABASE_URL` is server-only; `lib/db` and `lib/ledger/server.ts` are
   poisoned with `server-only`. Migrations are checked in (`drizzle/`), and
   the ledger integration suite runs against a real Postgres in CI (a Neon

@@ -19,18 +19,24 @@ export default defineConfig({
         "lib/rates/**/*.ts",
         "lib/ledger/**/*.ts",
         "lib/analysis/**/*.ts",
+        "lib/orgs/**/*.ts",
       ],
       // lib/rates/index.ts is the "use cache" wrapper — it only runs inside
       // the Next.js runtime, so it is exercised by e2e, not unit tests.
-      // lib/ledger/postgres.ts needs a real database: it is covered by the
-      // integration suite (postgres.test.ts, `pnpm test:db`) that CI runs
-      // against a Neon branch per PR, not by the unit-coverage run. Its
-      // server-only wrapper lib/ledger/server.ts only runs inside Next.js.
+      // lib/ledger/postgres.ts and lib/orgs/service.ts need a real database:
+      // they are covered by the integration suite (`pnpm test:db`) that CI
+      // runs against a Neon branch per PR, not by the unit-coverage run.
+      // The server-only wrappers (lib/ledger/server.ts, lib/orgs/server.ts,
+      // lib/orgs/actions.ts, lib/orgs/index.ts) only run inside Next.js.
       exclude: [
         "lib/**/*.test.ts",
         "lib/rates/index.ts",
         "lib/ledger/postgres.ts",
         "lib/ledger/server.ts",
+        "lib/orgs/service.ts",
+        "lib/orgs/server.ts",
+        "lib/orgs/actions.ts",
+        "lib/orgs/index.ts",
       ],
       thresholds: {
         "lib/money/**/*.ts": {
@@ -49,6 +55,14 @@ export default defineConfig({
         },
         // functions < 100 for the same default-parameter-arrow reason.
         "lib/ledger/**/*.ts": {
+          statements: 95,
+          branches: 90,
+          functions: 85,
+          lines: 95,
+        },
+        // Roles, request-source parsing, and the viewer guard are small and
+        // pure — the authorization layer holds the ledger's bar.
+        "lib/orgs/**/*.ts": {
           statements: 95,
           branches: 90,
           functions: 85,

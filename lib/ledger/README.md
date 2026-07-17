@@ -24,6 +24,7 @@ through `server.ts`.
 | `transfers.ts` | Pure state machine: draft → … → settled, 2 PM ET cutoff, typed errors |
 | `tbills.ts`    | Positions priced/accreted from live auction rates (actual/360)        |
 | `seed.ts`      | Deterministic ~6-month history generator (payroll, vendors, sweeps)   |
+| `catchup.ts`   | Extends a stale seeded journal through today with the same activity   |
 | `calendar.ts`  | ISO-date arithmetic + ET wall-clock helpers                           |
 | `store.ts`     | Zustand store, bigint-safe localStorage persistence, `resetDemo`      |
 | `backend.ts`   | The shared `LedgerBackend` interface + the demo adapter               |
@@ -40,11 +41,22 @@ Invariants the tests enforce:
   both `initiatedAt` and `expectedSettlementDate`.
 - **Live data layers onto the simulation** only through T-bill quotes and the
   money-market rate passed into `generateSeedData` / `purchaseTBill`.
+- **History is never rewritten.** The demo seeds once; a returning visitor's
+  missed days are appended by `generateCatchUpData` (same recurring activity,
+  cadences derived from the journal itself), never regenerated — the user's
+  own transfers survive. Catch-up is deterministic per window, idempotent
+  across same-day reloads, and may not overdraw an internal account: an
+  unaffordable outflow first sweeps from the money market, then is skipped.
 - **The persistent ledger cannot read across tenants** — a backend is bound
   to one org id at construction, and the integration suite
   (`postgres.test.ts`, run against a real Postgres — a Neon branch per PR in
   CI, `TEST_DATABASE_URL=… pnpm test:db` locally) proves two orgs stay
   mutually invisible, that posted history is append-only at the database
   level, and that every state-machine guarantee above survives persistence.
+- **The audit trail answers who, what, when, and from where.** Persistent
+  audit events additionally carry a `source` (request IP · client) and an
+  `org` kind for membership events; roles are enforced at the same boundary —
+  a viewer's backend is wrapped by `guardLedger` (`lib/orgs`) and cannot
+  initiate transfers.
 
 See [ARCHITECTURE.md](../../ARCHITECTURE.md) for the locked decisions.

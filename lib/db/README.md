@@ -1,12 +1,13 @@
 # lib/db
 
 Drizzle schema and client for Idle's persistent ledger on Neon Postgres.
-Only the persistent implementation in `lib/ledger/postgres.ts` should query
-these tables — everything else goes through the `LedgerBackend` interface.
+Only two modules should query these tables — `lib/ledger/postgres.ts` (the
+books) and `lib/orgs/service.ts` (membership and invitations); everything
+else goes through their interfaces.
 
 | File        | Contents                                                        |
 | ----------- | --------------------------------------------------------------- |
-| `schema.ts` | Tables: organizations, members, accounts, journal, transfers, … |
+| `schema.ts` | Tables: organizations, members, invites, journal, transfers, …  |
 | `client.ts` | `createDb(connectionString)` — no env access, tests use it too  |
 | `index.ts`  | Server-only entry: `getDb()` bound to `DATABASE_URL`            |
 

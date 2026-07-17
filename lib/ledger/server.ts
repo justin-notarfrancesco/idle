@@ -24,10 +24,15 @@ export type { PostgresLedgerBackend } from "./postgres";
 
 /**
  * The persistent ledger for one organization, with every mutation attributed
- * to `actor` (the authenticated user) unless a call overrides it.
+ * to `actor` (the authenticated user) unless a call overrides it, and every
+ * audit event stamped with `source` (request origin) when one is known.
  */
-export function getLedgerForOrg(orgId: string, actor: string): PostgresLedgerBackend {
-  return createPostgresLedgerBackend(getDb(), { orgId, actor });
+export function getLedgerForOrg(
+  orgId: string,
+  actor: string,
+  source?: string,
+): PostgresLedgerBackend {
+  return createPostgresLedgerBackend(getDb(), { orgId, actor, source });
 }
 
 /** Create an org (owner membership + chart of accounts); returns its id. */

@@ -41,6 +41,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -70,6 +71,13 @@ export const organizationMembers = pgTable(
       .references(() => organizations.id),
     userId: text("user_id").notNull(),
     role: text("role").notNull().default("owner"),
+    /**
+     * Display identity, denormalized from Clerk at join time so member lists
+     * and duplicate-invite checks never need a Clerk API call. Email is
+     * stored lowercased. Both stay nullable — Clerk owns the truth.
+     */
+    email: text("email"),
+    name: text("name"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .notNull()
       .defaultNow(),
@@ -80,6 +88,57 @@ export const organizationMembers = pgTable(
     check(
       "organization_members_role_check",
       sql`${t.role} in ('owner', 'admin', 'viewer')`,
+    ),
+  ],
+);
+
+/**
+ * Invitations to join an organization, addressed by email. The row is the
+ * source of truth for membership offers: delivery (a Clerk invitation email)
+ * is best-effort on top, and a signed-in user whose verified email matches a
+ * pending row can always accept in-app. Unlike the books this is a mutable
+ * workflow record — `status` moves pending → accepted/declined/revoked, and
+ * every move writes an `org` audit event.
+ */
+export const organizationInvites = pgTable(
+  "organization_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    /** Invitee address, always stored lowercased. */
+    email: text("email").notNull(),
+    /** Role granted on acceptance. Owners are never invited — only made. */
+    role: text("role").notNull(),
+    /** Clerk user id of the inviting member. */
+    invitedBy: text("invited_by").notNull(),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    respondedAt: timestamp("responded_at", { withTimezone: true, mode: "date" }),
+    /** Clerk user id that accepted, once `status` is `accepted`. */
+    acceptedBy: text("accepted_by"),
+  },
+  (t) => [
+    index("organization_invites_org_idx").on(t.orgId),
+    index("organization_invites_email_idx").on(t.email),
+    // One live offer per address per org; history rows don't collide.
+    uniqueIndex("organization_invites_pending_unique")
+      .on(t.orgId, t.email)
+      .where(sql`${t.status} = 'pending'`),
+    check(
+      "organization_invites_role_check",
+      sql`${t.role} in ('admin', 'viewer')`,
+    ),
+    check(
+      "organization_invites_status_check",
+      sql`${t.status} in ('pending', 'accepted', 'declined', 'revoked')`,
+    ),
+    check(
+      "organization_invites_email_lowercase_check",
+      sql`${t.email} = lower(${t.email})`,
     ),
   ],
 );
@@ -271,12 +330,14 @@ export const auditEvents = pgTable(
     kind: text("kind").notNull(),
     description: text("description").notNull(),
     refId: text("ref_id"),
+    /** Where the action came from (IP · client), when the request knew it. */
+    source: text("source"),
   },
   (t) => [
     primaryKey({ columns: [t.orgId, t.seq] }),
     check(
       "audit_events_kind_check",
-      sql`${t.kind} in ('journal_entry', 'transfer_transition', 'demo')`,
+      sql`${t.kind} in ('journal_entry', 'transfer_transition', 'demo', 'org')`,
     ),
     check("audit_events_seq_nonnegative_check", sql`${t.seq} >= 0`),
   ],

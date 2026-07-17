@@ -135,3 +135,38 @@ organization row lock, which is what makes dense audit sequence numbers and
 double-applied transitions non-issues. The integration suite runs against a
 real Postgres — a Neon branch per PR in CI — because a mocked database would
 verify none of the above.
+
+## ADR-11: Membership is rows in our database; Clerk is identity only
+
+Clerk ships its own Organizations product, and not using it needs a reason.
+The reason is ADR-10: tenancy is structural in *our* Postgres — every
+customer row carries `org_id`, and the ledger backend binds to one org at
+construction. If membership lived in Clerk, every request would have to
+trust a webhook-synced mirror (or a network call) to answer "may this user
+touch this org," and the audit log's compliance story would depend on a
+second system's availability and history. So `organization_members` and
+`organization_invites` are ordinary tables keyed by Clerk user ids: the
+membership check is one indexed query in the same database, inside the same
+transaction, under the same org row lock that keeps audit sequences dense.
+
+Roles are deliberately three (owner / admin / viewer) and one function
+answers everything (`can(role, permission)`). The rule that matters —
+viewers can't initiate transfers — is enforced where it can't be bypassed:
+`guardLedger` wraps the viewer's ledger backend so mutations return typed
+`forbidden` errors before reaching the database. Hiding buttons is UI
+manners, not authorization.
+
+Invitations are records first, email second. The `organization_invites` row
+is the source of truth; Clerk's invitation API delivers the email
+best-effort (it also lets invitees through the waitlist gate). If delivery
+fails — commonly because the address already has an account — the invite
+still surfaces in-app for any signed-in user whose verified email matches,
+and the UI says exactly which of the two happened. Acceptance requires
+holding the invited address, never a forwarded link alone.
+
+The audit log gained its "from where": persistent audit events carry a
+`source` column (client IP plus a coarse browser/OS family — a compliance
+record, not analytics; full user agents are never stored). Org lifecycle
+events (`kind: "org"`) append to the same trigger-protected, append-only log
+as the books, so "organization created" is every workspace's event zero and
+the activity view is never empty.

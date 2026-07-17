@@ -15,6 +15,13 @@
       "when": 1784206564297,
       "tag": "0001_append-only-triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1784233289566,
+      "tag": "0002_orgs-invites-audit-source",
+      "breakpoints": true
     }
   ]
 }

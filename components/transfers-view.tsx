@@ -128,6 +128,8 @@ function describeError(error: TransferError): string {
       return `Can't ${error.action} a transfer that is ${STATUS_LABEL[error.status].toLowerCase()}.`;
     case "transfer_not_found":
       return "This transfer no longer exists — reset the demo if the ledger looks wrong.";
+    case "forbidden":
+      return "Your role is view-only — ask an owner or admin to move money.";
     case "same_account":
     case "unknown_account":
     case "invalid_amount":

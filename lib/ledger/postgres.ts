@@ -71,7 +71,68 @@ import type {
 
 // `db.transaction` hands the callback a transaction-scoped handle with the
 // same query surface as Db.
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+// ---------------------------------------------------------------------------
+// Shared per-organization primitives (also used by lib/orgs/service.ts)
+
+/**
+ * Lock the organization row (`SELECT … FOR UPDATE`), serializing all
+ * mutations within the org for the rest of the transaction — dense audit and
+ * transfer sequence numbers stay race-free, and different orgs never contend.
+ * Throws on an unknown org.
+ */
+export async function lockOrganizationRow(
+  tx: Tx,
+  orgId: string,
+): Promise<{ name: string; nextTransferSeq: number }> {
+  const [org] = await tx
+    .select({
+      name: organizations.name,
+      nextTransferSeq: organizations.nextTransferSeq,
+    })
+    .from(organizations)
+    .where(eq(organizations.id, orgId))
+    .for("update");
+  if (org === undefined) {
+    throw new Error(`Unknown organization ${orgId}`);
+  }
+  return org;
+}
+
+/**
+ * Append audit events with dense per-org sequence numbers. The caller must
+ * hold the org row lock ({@link lockOrganizationRow}) — that's what makes
+ * `max(seq) + 1` race-free. `defaultSource` fills in request origin for
+ * events the domain layer produced without one.
+ */
+export async function appendAuditEvents(
+  tx: Tx,
+  orgId: string,
+  events: readonly AuditEventInput[],
+  defaultSource?: string,
+): Promise<void> {
+  if (events.length === 0) return;
+  const [row] = await tx
+    .select({
+      next: sql<string>`coalesce(max(${auditEvents.seq}) + 1, 0)`,
+    })
+    .from(auditEvents)
+    .where(eq(auditEvents.orgId, orgId));
+  let seq = BigInt(row.next);
+  await tx.insert(auditEvents).values(
+    events.map((event) => ({
+      orgId,
+      seq: seq++,
+      timestamp: new Date(event.timestamp),
+      actor: event.actor,
+      kind: event.kind,
+      description: event.description,
+      refId: event.refId ?? null,
+      source: event.source ?? defaultSource ?? null,
+    })),
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Provisioning
@@ -80,6 +141,42 @@ export interface ProvisionOrganizationInput {
   readonly name: string;
   /** Clerk user id of the creating owner. */
   readonly ownerUserId: string;
+  /** Owner display identity, denormalized onto the membership row. */
+  readonly ownerEmail?: string;
+  readonly ownerName?: string;
+}
+
+/**
+ * The transaction-scoped worker behind {@link provisionOrganization}, exposed
+ * so callers that need more in the same transaction (lib/orgs/service.ts
+ * appends the "organization created" audit event) can compose it.
+ */
+export async function provisionOrganizationTx(
+  tx: Tx,
+  input: ProvisionOrganizationInput,
+): Promise<string> {
+  const [org] = await tx
+    .insert(organizations)
+    .values({ name: input.name })
+    .returning({ id: organizations.id });
+  await tx.insert(organizationMembers).values({
+    orgId: org.id,
+    userId: input.ownerUserId,
+    role: "owner",
+    email: input.ownerEmail?.toLowerCase() ?? null,
+    name: input.ownerName ?? null,
+  });
+  await tx.insert(accounts).values(
+    ACCOUNT_IDS.map((id) => ({
+      orgId: org.id,
+      id,
+      kind: ACCOUNTS[id].kind,
+      displayName: ACCOUNTS[id].displayName,
+      internal: ACCOUNTS[id].internal,
+      normalBalance: ACCOUNTS[id].normalBalance,
+    })),
+  );
+  return org.id;
 }
 
 /**
@@ -90,28 +187,7 @@ export async function provisionOrganization(
   db: Db,
   input: ProvisionOrganizationInput,
 ): Promise<string> {
-  return db.transaction(async (tx) => {
-    const [org] = await tx
-      .insert(organizations)
-      .values({ name: input.name })
-      .returning({ id: organizations.id });
-    await tx.insert(organizationMembers).values({
-      orgId: org.id,
-      userId: input.ownerUserId,
-      role: "owner",
-    });
-    await tx.insert(accounts).values(
-      ACCOUNT_IDS.map((id) => ({
-        orgId: org.id,
-        id,
-        kind: ACCOUNTS[id].kind,
-        displayName: ACCOUNTS[id].displayName,
-        internal: ACCOUNTS[id].internal,
-        normalBalance: ACCOUNTS[id].normalBalance,
-      })),
-    );
-    return org.id;
-  });
+  return db.transaction(async (tx) => provisionOrganizationTx(tx, input));
 }
 
 // ---------------------------------------------------------------------------
@@ -217,6 +293,12 @@ export interface PostgresLedgerBackendOptions {
    * user here so no mutation is ever unattributed.
    */
   readonly actor: string;
+  /**
+   * Request origin (IP · client) stamped on every audit event this backend
+   * writes — the "from where" of the audit trail. Omitted for contexts with
+   * no request (tests, jobs).
+   */
+  readonly source?: string;
 }
 
 export function createPostgresLedgerBackend(
@@ -239,43 +321,11 @@ export function createPostgresLedgerBackend(
   async function withOrgLock<T>(
     fn: (tx: Tx, org: { nextTransferSeq: number }) => Promise<T>,
   ): Promise<T> {
-    return db.transaction(async (tx) => {
-      const [org] = await tx
-        .select({ nextTransferSeq: organizations.nextTransferSeq })
-        .from(organizations)
-        .where(eq(organizations.id, orgId))
-        .for("update");
-      if (org === undefined) {
-        throw new Error(`Unknown organization ${orgId}`);
-      }
-      return fn(tx, org);
-    });
-  }
-
-  async function nextAuditSeq(tx: Tx): Promise<bigint> {
-    const [row] = await tx
-      .select({
-        next: sql<string>`coalesce(max(${auditEvents.seq}) + 1, 0)`,
-      })
-      .from(auditEvents)
-      .where(eq(auditEvents.orgId, orgId));
-    return BigInt(row.next);
+    return db.transaction(async (tx) => fn(tx, await lockOrganizationRow(tx, orgId)));
   }
 
   async function insertAudit(tx: Tx, events: readonly AuditEventInput[]): Promise<void> {
-    if (events.length === 0) return;
-    let seq = await nextAuditSeq(tx);
-    await tx.insert(auditEvents).values(
-      events.map((event) => ({
-        orgId,
-        seq: seq++,
-        timestamp: new Date(event.timestamp),
-        actor: event.actor,
-        kind: event.kind,
-        description: event.description,
-        refId: event.refId ?? null,
-      })),
-    );
+    await appendAuditEvents(tx, orgId, events, options.source);
   }
 
   async function insertEntries(tx: Tx, entries: readonly JournalEntry[]): Promise<void> {
@@ -469,6 +519,7 @@ export function createPostgresLedgerBackend(
           kind: row.kind as AuditEvent["kind"],
           description: row.description,
           ...(row.refId !== null && { refId: row.refId }),
+          ...(row.source !== null && { source: row.source }),
         }),
       );
 

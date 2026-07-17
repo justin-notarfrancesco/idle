@@ -8,8 +8,10 @@ import type {
 } from "@/lib/ledger";
 import {
   ACTIVITY_CSV_HEADER,
+  AUDIT_LOG_CSV_HEADER,
   activityActors,
   activityCsv,
+  auditLogCsv,
   buildActivityRows,
   filterActivity,
   isEmptyFilter,
@@ -296,5 +298,54 @@ describe("activityCsv", () => {
     // Header + at least one line per row (entries expand to 2-3 lines).
     expect(lineCount).toBeGreaterThan(rows.length);
     expect(csv.endsWith("\r\n")).toBe(true);
+  });
+});
+
+describe("auditLogCsv", () => {
+  it("exports the raw log: one line per event with who/what/when/where", () => {
+    const csv = auditLogCsv([
+      event({
+        seq: 0,
+        actor: "maya@example.com",
+        kind: "org",
+        description: "Organization “Acme” created",
+        source: "203.0.113.9 · Chrome on macOS",
+      }),
+      event({
+        seq: 1,
+        actor: "maya@example.com",
+        kind: "org",
+        description: "Invited priya@example.com as viewer",
+        refId: "invite:abc",
+      }),
+    ]);
+    const lines = csv.trimEnd().split("\r\n");
+    expect(lines[0]).toBe(AUDIT_LOG_CSV_HEADER);
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe(
+      "0,2026-07-06T14:00:00.000Z,maya@example.com,org,Organization “Acme” created,,203.0.113.9 · Chrome on macOS",
+    );
+    expect(lines[2]).toBe(
+      "1,2026-07-06T14:00:00.000Z,maya@example.com,org,Invited priya@example.com as viewer,invite:abc,",
+    );
+    expect(csv.endsWith("\r\n")).toBe(true);
+  });
+
+  it("escapes fields per RFC 4180", () => {
+    const csv = auditLogCsv([
+      event({
+        seq: 0,
+        actor: 'wire, "ops"',
+        description: "a, b",
+        source: "10.0.0.1, proxied",
+      }),
+    ]);
+    expect(csv).toContain('"wire, ""ops"""');
+    expect(csv).toContain('"a, b"');
+    expect(csv).toContain('"10.0.0.1, proxied"');
+  });
+
+  it("serializes an empty log to just the header", () => {
+    expect(auditLogCsv([])).toBe(`${AUDIT_LOG_CSV_HEADER}\r\n`);
   });
 });

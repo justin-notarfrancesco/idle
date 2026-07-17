@@ -12,7 +12,8 @@ API keys. The demo runs on a sample company (Meridian Robotics) with a
 simulated ledger, priced from live market rates. Nothing in it moves real
 money.
 
-To join the early-access waitlist, email
+To join the early-access waitlist, sign up at
+[/waitlist](https://idle-woad.vercel.app/waitlist) — or email
 [justin@notar.nyc](mailto:justin@notar.nyc?subject=Idle%20early%20access).
 
 ## Product status
@@ -26,10 +27,14 @@ Honest accounting of what's live versus what's in development:
   dual approval and settlement; the T-bill ladder builder; yield-lost
   analytics on any balance you type.
 - All of the money math — it's the same code real balances will run on.
+- User accounts and the early-access waitlist (Clerk).
+- Organizations: create one, invite teammates by email, owner / admin /
+  viewer roles (viewers are read-only), and an append-only, CSV-exportable
+  audit log — who did what, when, from where. Each organization's ledger
+  persists in Postgres, tenant-scoped by construction.
 
 **In development** (not live — the demo simulates these)
 
-- Waitlist and user accounts.
 - Read-only bank connections, so the yield-lost and ladder analytics run
   against your actual balances.
 - Real money movement, which requires a licensed partner and will not ship

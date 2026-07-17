@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { WorkspaceBoot } from "@/components/workspace-boot";
+import { getOrgContext } from "@/lib/orgs/server";
 
 /**
  * The authenticated workspace, gated by a resource-based check.
@@ -14,10 +15,22 @@ import { WorkspaceBoot } from "@/components/workspace-boot";
  * renders, and signed-in users stream straight into their shell. This is also
  * Clerk Core 3's recommended pattern — protect at the resource, not via a
  * middleware path matcher.
+ *
+ * The org context (memberships + the active-org cookie) resolves here so the
+ * shell's company switcher shows the user's real organizations on every
+ * workspace page.
  */
 async function AuthedWorkspace({ children }: { children: React.ReactNode }) {
   await auth.protect();
-  return <WorkspaceShell>{children}</WorkspaceShell>;
+  const context = await getOrgContext();
+  return (
+    <WorkspaceShell
+      orgs={(context?.orgs ?? []).map((org) => ({ id: org.orgId, name: org.name }))}
+      activeOrgId={context?.active?.orgId ?? null}
+    >
+      {children}
+    </WorkspaceShell>
+  );
 }
 
 export default function WorkspaceLayout({
