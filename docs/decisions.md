@@ -19,8 +19,8 @@ makes *mixing* impossible: you can't accidentally add a float to a `bigint`,
 the runtime throws. The type system now enforces the architecture.
 
 **Why not a money library?** Dinero and friends are fine, but money math is
-~300 lines and the demo's whole point is showing I know where the cents go.
-Owning it also let me put the rounding policy (banker's, chosen once) and the
+~300 lines and a treasury product has to know exactly where every cent goes.
+Owning it also puts the rounding policy (banker's, chosen once) and the
 largest-remainder `allocate` next to their property-based tests.
 
 ## ADR-2: Rates are decimal strings, parsed only at the edges
@@ -111,3 +111,62 @@ mature bills) — never by shortcut writes — and it never rewinds, because a
 ledger whose history can un-happen isn't a ledger. This one decision is why
 the transfer machine could stay pure: "now" is a context argument, not a
 global.
+
+## ADR-10: Customer ledgers persist in Postgres; the demo doesn't move
+
+Signed-in customers get a real ledger on Neon Postgres (Drizzle), while the
+Meridian demo keeps its seeded in-memory store — same `LedgerBackend`
+interface, two implementations, one pure state machine underneath. Rewriting
+the demo onto the database would have made it heavier and *less* honest
+(ADR-8's "nothing leaves your machine" still holds for the sandbox), and
+rewriting the domain logic for the database would have forked the state
+machine — so neither happened: the Postgres backend loads facts, runs the
+same transition functions, and persists the outcome atomically.
+
+The database restates the invariants instead of trusting the app: cents are
+`BIGINT` columns, journal lines carry positive-amount checks, posted history
+(`ledger_entries`, `ledger_lines`, `audit_events`, `transfer_events`) is
+append-only via triggers, and the `transfers` row is just a projection of
+its event stream. Tenancy is the part that must be impossible to get wrong,
+so it isn't a review item: every row carries `org_id`, every foreign key is
+composite on `(org_id, …)`, and a query-layer backend is bound to exactly one
+organization when constructed. Mutations serialize per org on the
+organization row lock, which is what makes dense audit sequence numbers and
+double-applied transitions non-issues. The integration suite runs against a
+real Postgres — a Neon branch per PR in CI — because a mocked database would
+verify none of the above.
+
+## ADR-11: Membership is rows in our database; Clerk is identity only
+
+Clerk ships its own Organizations product, and not using it needs a reason.
+The reason is ADR-10: tenancy is structural in *our* Postgres — every
+customer row carries `org_id`, and the ledger backend binds to one org at
+construction. If membership lived in Clerk, every request would have to
+trust a webhook-synced mirror (or a network call) to answer "may this user
+touch this org," and the audit log's compliance story would depend on a
+second system's availability and history. So `organization_members` and
+`organization_invites` are ordinary tables keyed by Clerk user ids: the
+membership check is one indexed query in the same database, inside the same
+transaction, under the same org row lock that keeps audit sequences dense.
+
+Roles are deliberately three (owner / admin / viewer) and one function
+answers everything (`can(role, permission)`). The rule that matters —
+viewers can't initiate transfers — is enforced where it can't be bypassed:
+`guardLedger` wraps the viewer's ledger backend so mutations return typed
+`forbidden` errors before reaching the database. Hiding buttons is UI
+manners, not authorization.
+
+Invitations are records first, email second. The `organization_invites` row
+is the source of truth; Clerk's invitation API delivers the email
+best-effort (it also lets invitees through the waitlist gate). If delivery
+fails — commonly because the address already has an account — the invite
+still surfaces in-app for any signed-in user whose verified email matches,
+and the UI says exactly which of the two happened. Acceptance requires
+holding the invited address, never a forwarded link alone.
+
+The audit log gained its "from where": persistent audit events carry a
+`source` column (client IP plus a coarse browser/OS family — a compliance
+record, not analytics; full user agents are never stored). Org lifecycle
+events (`kind: "org"`) append to the same trigger-protected, append-only log
+as the books, so "organization created" is every workspace's event zero and
+the activity view is never empty.

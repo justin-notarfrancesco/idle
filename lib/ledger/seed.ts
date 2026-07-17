@@ -76,18 +76,22 @@ export interface SeedData {
 /** Simulated history length. 183 days ≈ 6 months. */
 const SEED_DAYS = 183;
 
-const CONTROLLER = "maya@meridianrobotics.dev";
-const CFO = "priya@meridianrobotics.dev";
-const SYSTEM = "system";
+// The cast of characters and the helpers below are shared with catchup.ts,
+// which extends a seeded journal with more of the same activity — the two
+// generators must draw from identical formulas or a caught-up ledger would
+// visibly change texture at the old seed boundary.
+export const CONTROLLER = "maya@meridianrobotics.dev";
+export const CFO = "priya@meridianrobotics.dev";
+export const SYSTEM = "system";
 
-const CUSTOMERS = [
+export const CUSTOMERS = [
   "Atlas Fabrication",
   "Nimbus Logistics",
   "Helios Automotive",
 ] as const;
 
 /** Standard 32-bit PRNG; deterministic for a given seed, uniform in [0, 1). */
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -98,22 +102,22 @@ function mulberry32(seed: number): () => number {
 }
 
 /** `base` ± `spreadPct` (e.g. 0.05 = ±5%), exact bigint arithmetic. */
-function jitter(rnd: () => number, baseCents: bigint, spreadPct: number): bigint {
+export function jitter(rnd: () => number, baseCents: bigint, spreadPct: number): bigint {
   const bps = Math.round((rnd() * 2 - 1) * spreadPct * 10_000);
   return divideRounded(baseCents * BigInt(10_000 + bps), 10_000n);
 }
 
-function dollars(n: number): bigint {
+export function dollars(n: number): bigint {
   return BigInt(n) * 100n;
 }
 
 /** The date itself if it is a business day, else the next business day. */
-function adjustForward(date: string): string {
+export function adjustForward(date: string): string {
   return isBusinessDay(date) ? date : nextBusinessDay(date);
 }
 
 /** Whole months from the month of `from` to the month of `to`. */
-function monthIndex(from: string, to: string): number {
+export function monthIndex(from: string, to: string): number {
   const [fy, fm] = [Number(from.slice(0, 4)), Number(from.slice(5, 7))];
   const [ty, tm] = [Number(to.slice(0, 4)), Number(to.slice(5, 7))];
   return (ty - fy) * 12 + (tm - fm);

@@ -47,6 +47,12 @@ export function useLedger(rates: SeedRates): {
       await useLedgerStore.persist.rehydrate();
       if (useLedgerStore.getState().seededAt === null) {
         useLedgerStore.getState().resetDemo(rates);
+      } else {
+        // Returning visit: extend the seeded history through today (payroll,
+        // vendors, revenue, dividends) and settle/mature anything that came
+        // due while away, so the demo reads active instead of frozen at the
+        // first-visit date. Same-day reloads are a no-op.
+        useLedgerStore.getState().catchUpDemo(rates);
       }
       if (!cancelled) setHealth("ready");
     })();

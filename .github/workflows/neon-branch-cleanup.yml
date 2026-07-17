@@ -1,0 +1,32 @@
+# Delete the per-PR Neon database branch (created by ci.yml's ledger-db job)
+# when the PR closes, so abandoned PRs don't accumulate branches against the
+# project's branch quota.
+name: Neon branch cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  delete-branch:
+    name: Delete the PR's Neon branch
+    runs-on: ubuntu-latest
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+    steps:
+      - name: Check for Neon credentials
+        id: neon
+        run: |
+          if [ -n "$NEON_API_KEY" ] && [ -n "$NEON_PROJECT_ID" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Delete Neon branch
+        if: steps.neon.outputs.available == 'true'
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ secrets.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ci/pr-${{ github.event.number }}

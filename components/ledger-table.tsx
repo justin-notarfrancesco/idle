@@ -38,6 +38,7 @@ export const KIND_LABEL: Record<AuditKind, string> = {
   journal_entry: "Journal entry",
   transfer_transition: "Transfer",
   demo: "Demo",
+  org: "Organization",
 };
 
 /** The transfer a settlement entry belongs to (`je:tr:7:settle` → `tr:7`). */

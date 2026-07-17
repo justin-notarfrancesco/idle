@@ -2,10 +2,11 @@
 
 /**
  * The authenticated workspace frame. Same {@link NavShell} the demo uses, but
- * dressed for a real signed-in user: their own (currently empty) sections, an
+ * dressed for a real signed-in user: their organizations in the company
+ * switcher (real ones — the demo's Meridian switcher never appears here), an
  * honest "Early access" marker instead of the demo badge, the theme toggle,
  * and Clerk's user menu. None of the demo-only chrome appears here — no
- * persona switcher, no demo clock, no Meridian company switcher.
+ * persona switcher, no demo clock.
  */
 
 import {
@@ -13,9 +14,12 @@ import {
   LandmarkIcon,
   LayoutGridIcon,
   ListIcon,
+  UsersIcon,
 } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
+import type { CompanyOption } from "@/components/company-switcher";
 import { NavShell, type NavItem } from "@/components/nav-shell";
+import { OrgSwitcher } from "@/components/org-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV: readonly NavItem[] = [
@@ -23,8 +27,10 @@ const NAV: readonly NavItem[] = [
   { href: "/app/treasury", label: "Treasury", icon: LandmarkIcon },
   { href: "/app/transfers", label: "Transfers", icon: ArrowLeftRightIcon },
   { href: "/app/activity", label: "Activity", icon: ListIcon },
+  { href: "/app/organization", label: "Organization", icon: UsersIcon },
 ];
 
+/** What the top bar shows before the user has any organization. */
 function WorkspaceName() {
   return (
     <span className="flex h-8 items-center gap-2 px-2 text-sm font-medium">
@@ -48,13 +54,28 @@ function EarlyAccessBadge() {
   );
 }
 
-export function WorkspaceShell({ children }: { children: React.ReactNode }) {
+export function WorkspaceShell({
+  orgs,
+  activeOrgId,
+  children,
+}: {
+  /** The signed-in user's organizations; empty before they create/join one. */
+  orgs: readonly CompanyOption[];
+  activeOrgId: string | null;
+  children: React.ReactNode;
+}) {
   return (
     <NavShell
       brandHref="/app"
       nav={NAV}
       sidebarFooter="Early access"
-      topBarStart={<WorkspaceName />}
+      topBarStart={
+        activeOrgId !== null ? (
+          <OrgSwitcher orgs={orgs} activeOrgId={activeOrgId} />
+        ) : (
+          <WorkspaceName />
+        )
+      }
       topBarEnd={
         <>
           <EarlyAccessBadge />

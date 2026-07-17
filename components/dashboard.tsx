@@ -89,10 +89,17 @@ import { addDays, easternDate, easternInstant } from "@/lib/ledger/calendar";
 
 /**
  * Total cash (all four internal accounts, treasury at cost — the journal's
- * own basis) per calendar day, gaps carried forward. This is the series the
- * chart plots, and its last point equals the hero number by construction.
+ * own basis) per calendar day, gaps carried forward. The series is dense from
+ * the first entry date through `through` (or the last entry date, whichever
+ * is later) — the demo only posts entries up to its seed date, so without the
+ * carry-forward the chart would freeze there while the wall clock moves on.
+ * This is the series the chart plots, and its last point equals the hero
+ * number by construction.
  */
-export function dailyCashSeries(entries: readonly JournalEntry[]): CashPoint[] {
+export function dailyCashSeries(
+  entries: readonly JournalEntry[],
+  through?: string,
+): CashPoint[] {
   if (entries.length === 0) return [];
   const deltaByDate = new Map<string, bigint>();
   for (const entry of entries) {
@@ -105,9 +112,13 @@ export function dailyCashSeries(entries: readonly JournalEntry[]): CashPoint[] {
     deltaByDate.set(entry.date, delta);
   }
   const dates = [...deltaByDate.keys()].sort();
+  const last =
+    through !== undefined && through > dates[dates.length - 1]
+      ? through
+      : dates[dates.length - 1];
   const series: CashPoint[] = [];
   let running = 0n;
-  for (let d = dates[0]; d <= dates[dates.length - 1]; d = addDays(d, 1)) {
+  for (let d = dates[0]; d <= last; d = addDays(d, 1)) {
     running += deltaByDate.get(d) ?? 0n;
     series.push({ date: d, cents: running });
   }
@@ -129,10 +140,10 @@ export function Dashboard({
   const derived = useMemo(() => {
     if (!ready || state.seededAt === null) return null;
     const balances = selectBalances(state);
-    const series = dailyCashSeries(state.entries);
+    const todayET = easternDate(new Date());
+    const series = dailyCashSeries(state.entries, todayET);
     const total = series.length > 0 ? series[series.length - 1].cents : 0n;
     const thirtyDaysAgo = series.length > 31 ? series[series.length - 31].cents : null;
-    const todayET = easternDate(new Date());
     const treasury = selectTreasuryValue(state, todayET);
     const openPositions = state.positions.filter((p) => p.status === "open").length;
 

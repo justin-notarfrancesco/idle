@@ -12,7 +12,8 @@ API keys. The demo runs on a sample company (Meridian Robotics) with a
 simulated ledger, priced from live market rates. Nothing in it moves real
 money.
 
-To join the early-access waitlist, email
+To join the early-access waitlist, sign up at
+[/waitlist](https://idle-woad.vercel.app/waitlist) — or email
 [justin@notar.nyc](mailto:justin@notar.nyc?subject=Idle%20early%20access).
 
 ## Product status
@@ -26,10 +27,14 @@ Honest accounting of what's live versus what's in development:
   dual approval and settlement; the T-bill ladder builder; yield-lost
   analytics on any balance you type.
 - All of the money math — it's the same code real balances will run on.
+- User accounts and the early-access waitlist (Clerk).
+- Organizations: create one, invite teammates by email, owner / admin /
+  viewer roles (viewers are read-only), and an append-only, CSV-exportable
+  audit log — who did what, when, from where. Each organization's ledger
+  persists in Postgres, tenant-scoped by construction.
 
 **In development** (not live — the demo simulates these)
 
-- Waitlist and user accounts.
 - Read-only bank connections, so the yield-lost and ladder analytics run
   against your actual balances.
 - Real money movement, which requires a licensed partner and will not ship
@@ -161,12 +166,15 @@ get a [free key](https://fred.stlouisfed.org/docs/api/api_key.html) and put
 | `pnpm lint`      | ESLint                                  |
 | `pnpm test`      | Vitest unit tests (with coverage gates) |
 | `pnpm test:e2e`  | Playwright e2e (needs a build)          |
+| `pnpm test:db`   | Ledger integration tests against a real Postgres (`TEST_DATABASE_URL`) |
+| `pnpm db:migrate` | Apply checked-in migrations to `DATABASE_URL` |
 
 ## Stack & further reading
 
 Next.js App Router (Cache Components) · TypeScript strict · Tailwind +
-shadcn/ui · Zustand · Vitest + fast-check · Playwright · GitHub Actions ·
-Vercel.
+shadcn/ui · Zustand · Neon Postgres + Drizzle (customer ledger persistence;
+the demo ledger stays seeded in-browser) · Vitest + fast-check · Playwright ·
+GitHub Actions · Vercel.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — the locked decisions
 - [docs/decisions.md](docs/decisions.md) — ADRs: the why behind each one

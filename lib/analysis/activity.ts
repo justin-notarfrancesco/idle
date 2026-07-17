@@ -207,6 +207,34 @@ export const ACTIVITY_CSV_HEADER =
  * amount columns empty. The caller decides what "filtered" means — this
  * function just serializes what it's given.
  */
+export const AUDIT_LOG_CSV_HEADER =
+  "seq,timestamp,actor,type,description,ref,source";
+
+/**
+ * A raw audit log as CSV — the workspace activity export. One line per
+ * event, exactly the append-only record: who (`actor`), what (`type`,
+ * `description`, `ref`), when (`timestamp`), from where (`source`). Unlike
+ * {@link activityCsv} it never joins to entries — the workspace exports the
+ * compliance record itself, not the demo's enriched feed.
+ */
+export function auditLogCsv(events: readonly AuditEvent[]): string {
+  const lines: string[] = [AUDIT_LOG_CSV_HEADER];
+  for (const event of events) {
+    lines.push(
+      [
+        String(event.seq),
+        event.timestamp,
+        csvField(event.actor),
+        event.kind,
+        csvField(event.description),
+        event.refId ?? "",
+        csvField(event.source ?? ""),
+      ].join(","),
+    );
+  }
+  return `${lines.join("\r\n")}\r\n`;
+}
+
 export function activityCsv(rows: readonly ActivityRow[]): string {
   const lines: string[] = [ACTIVITY_CSV_HEADER];
   for (const row of rows) {
