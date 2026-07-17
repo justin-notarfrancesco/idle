@@ -55,15 +55,13 @@ export async function GET(request: NextRequest): Promise<Response> {
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div
-            style={{
-              width: 20,
-              height: 20,
-              borderRadius: 9999,
-              backgroundColor: "#3b82f6",
-            }}
-          />
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {/* Brand mark: the two staggered bars from the app icon, rebuilt with
+              divs since satori can't render the LogoMark SVG component. */}
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 4, height: 34 }}>
+            <div style={{ width: 8, height: 25, borderRadius: 9999, backgroundColor: "#fafafa", marginTop: 9 }} />
+            <div style={{ width: 8, height: 25, borderRadius: 9999, backgroundColor: "#fafafa" }} />
+          </div>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.5 }}>idle</div>
         </div>
 

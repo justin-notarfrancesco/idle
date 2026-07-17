@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import type { ComponentType } from "react";
+import { LogoMark } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -81,8 +82,8 @@ function Brand({ href }: { href: string }) {
       href={href}
       className="flex h-14 items-center gap-2 rounded-lg px-6 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
     >
+      <LogoMark className="h-5" />
       <span className="text-[15px] font-semibold tracking-tight">idle</span>
-      <span className="mt-1.5 size-1.5 rounded-full bg-chart-1" aria-hidden="true" />
     </Link>
   );
 }

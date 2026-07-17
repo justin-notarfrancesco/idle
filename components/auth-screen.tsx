@@ -8,6 +8,7 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
+import { LogoMark } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 
 export function AuthScreen({ children }: { children: React.ReactNode }) {
@@ -18,11 +19,8 @@ export function AuthScreen({ children }: { children: React.ReactNode }) {
           href="/"
           className="inline-flex items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
+          <LogoMark className="h-5" />
           <span className="text-[15px] font-semibold tracking-tight">idle</span>
-          <span
-            aria-hidden
-            className="mt-1.5 size-1.5 rounded-full bg-chart-1"
-          />
         </Link>
       </header>
       <main className="flex flex-1 items-center justify-center px-6 py-10">
