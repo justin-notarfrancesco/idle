@@ -33,6 +33,7 @@ describe("plan catalog", () => {
       maxOwnedOrgs: 1,
       auditRetentionDays: 90,
       auditExport: false,
+      realBalanceLadder: false,
     });
     for (const paid of ["growth", "scale"] as const) {
       const entitlements = entitlementsFor(paid);
@@ -40,6 +41,7 @@ describe("plan catalog", () => {
       expect(entitlements.maxOwnedOrgs).toBeNull();
       expect(entitlements.auditRetentionDays).toBeNull();
       expect(entitlements.auditExport).toBe(true);
+      expect(entitlements.realBalanceLadder).toBe(true);
     }
   });
 });

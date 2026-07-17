@@ -42,7 +42,9 @@ export type OrgPermission =
   /** Rename or delete the organization itself. */
   | "manage_org"
   /** Start checkout, open the billing portal, change the plan. */
-  | "manage_billing";
+  | "manage_billing"
+  /** Connect, reconnect, and disconnect read-only bank connections. */
+  | "manage_bank_connections";
 
 const GRANTS: Record<OrgRole, readonly OrgPermission[]> = {
   owner: [
@@ -53,8 +55,15 @@ const GRANTS: Record<OrgRole, readonly OrgPermission[]> = {
     "manage_members",
     "manage_org",
     "manage_billing",
+    "manage_bank_connections",
   ],
-  admin: ["view", "initiate_transfers", "approve_transfers", "invite_members"],
+  admin: [
+    "view",
+    "initiate_transfers",
+    "approve_transfers",
+    "invite_members",
+    "manage_bank_connections",
+  ],
   viewer: ["view"],
 };
 

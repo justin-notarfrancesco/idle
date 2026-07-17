@@ -25,10 +25,14 @@ test("pricing page separates live features from coming soon, truthfully", async 
     /^mailto:/,
   );
 
-  // Honesty markers: unshipped features are labeled, real-money work is
-  // explicitly not claimed, and the demo column has no "coming soon" at all.
+  // Honesty markers: unshipped features are labeled (API keys on Growth,
+  // SSO on Scale are still roadmap), real-money work is explicitly not
+  // claimed, and the demo column has no "coming soon" at all.
   await expect(
-    page.getByTestId("pricing-tier-starter").getByText("Coming soon").first(),
+    page.getByTestId("pricing-tier-growth").getByText("Coming soon").first(),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("pricing-tier-scale").getByText("Coming soon").first(),
   ).toBeVisible();
   await expect(
     page.getByTestId("pricing-tier-demo").getByText("Coming soon"),

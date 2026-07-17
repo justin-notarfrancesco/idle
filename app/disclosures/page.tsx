@@ -88,16 +88,16 @@ export default function DisclosuresPage() {
             label="Workspaces"
             detail="accounts (waitlist-gated), organizations with roles and invitations, an append-only audit log, and subscription billing through Stripe."
           />
+          <StatusRow
+            live
+            label="Read-only bank connections"
+            detail="via Plaid: balances and transactions only — no money movement, and none possible. Access tokens are encrypted at rest and revoking access at your bank cuts Idle off. Runs against Plaid's sandbox (and says so in-product) until counsel confirms the privacy footing for production bank data."
+          />
         </ul>
       </LegalSection>
 
       <LegalSection title="Not live — and why">
         <ul className="!list-none !pl-0 !gap-2">
-          <StatusRow
-            live={false}
-            label="Read-only bank connections"
-            detail="in development. Balances and transactions only, no money movement."
-          />
           <StatusRow
             live={false}
             label="Moving customer funds"

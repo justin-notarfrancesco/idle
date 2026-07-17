@@ -29,6 +29,13 @@
       "when": 1784253198315,
       "tag": "0003_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1784308530445,
+      "tag": "0004_plaid-bank-data",
+      "breakpoints": true
     }
   ]
 }

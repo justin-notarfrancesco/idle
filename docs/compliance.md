@@ -50,7 +50,7 @@ as counsel determines.
 | Purchasing or selling T-bills (or any security) for customers | A broker-dealer partner, or Idle's own broker-dealer registration | **Blocked.** Ladders exist only in the demo; the planner is analytics, not execution. |
 | Holding customer funds or securities (custody) | A qualified custodian / partner bank | **Blocked.** No custody, ever, at current footing. |
 | Personalized investment advice ("you should buy X", robo-advice, recommendations tuned to a customer's situation) | RIA registration (SEC or state), or a licensed partner | **Blocked.** Idle shows generic math on public rates — what a given balance would earn at published yields — and must present it as information, not a recommendation. |
-| Connecting to customer bank accounts, read-only | A data aggregator (Plaid) plus privacy obligations counsel confirms (e.g. GLBA treatment of the data) | **Planned** (roadmap). Read-only is the wedge precisely because it needs no money-movement footing — but it still makes Idle a handler of real financial data; see the data rules below. |
+| Connecting to customer bank accounts, read-only | A data aggregator (Plaid) plus privacy obligations counsel confirms (e.g. GLBA treatment of the data) | **Shipped, sandbox-gated.** The integration is live in the codebase: balances and transactions only, tokens encrypted at rest, revocation honored (`lib/bank`). It runs against Plaid's **sandbox** — labeled as such in-product — and production Plaid credentials flip on no earlier than the PR that lands counsel's confirmation of the privacy obligations (the same gate discipline as Stripe live mode). Read-only is the wedge precisely because it needs no money-movement footing — but it still makes Idle a handler of real financial data; see the data rules below. |
 | Paying or advertising yield/interest to customers | Depends entirely on structure — partner bank, sweep program, fund | **Blocked.** Idle quantifies forgone yield; it does not offer yield. |
 | Charging live subscriptions (Stripe live mode) | Counsel review of the Terms, Privacy Policy, and disclosures. The "draft — for review by counsel" banners come off in the PR that lands counsel's revisions, and Stripe flips to live mode no earlier than that PR. | **Blocked.** Paid tiers run in Stripe test mode. The legal pages existing as drafts does not satisfy this gate — a ToS nobody has reviewed is scaffolding for the footing, not the footing (ADR-12). |
 
@@ -121,9 +121,18 @@ What Idle actually collects today, which the Privacy Policy must match:
   strictly-necessary cookies under the common reading of the ePrivacy rules
   — counsel to confirm — and Idle must not add non-essential cookies without
   adding consent in the same PR.
-- When read-only bank data ships (Plaid), access tokens are encrypted at
-  rest, never logged, and revocation is honored promptly — and counsel
-  reviews whether GLBA or state privacy laws attach new duties.
+- **Connected bank data (Plaid + Neon Postgres):** when an organization
+  connects a bank account (read-only), Idle stores the institution name,
+  account names/masks/types, balance snapshots, and transactions
+  (date, description, amount) — no credentials, ever; the user authenticates
+  at their bank inside Plaid's flow. Plaid access tokens are stored only as
+  AES-256-GCM ciphertext, are never logged (Plaid error objects, which embed
+  them, are reduced to an error code before any logging), and revocation is
+  honored promptly: revoking at the bank fires a webhook that wipes the
+  stored ciphertext, and disconnecting in-app calls Plaid's `/item/remove`
+  first. Counsel reviews whether GLBA or state privacy laws attach new
+  duties **before production Plaid credentials are enabled**; until then the
+  integration runs against Plaid's sandbox and is labeled as such.
 
 ## Security attestations (SOC 2)
 
@@ -178,7 +187,9 @@ The drafts flag these individually; collected here so nothing gets lost:
   data-transfer mechanisms, whether a representative is required.
 - [ ] Confirm the strictly-necessary-cookies reading (no consent banner).
 - [ ] Confirm the regulatory framing in the "may NOT do" table —
-  especially GLBA treatment of read-only bank data before Plaid ships.
+  especially GLBA treatment of read-only bank data. The Plaid integration
+  is built and running against the sandbox; this confirmation is the gate
+  on flipping `PLAID_ENV` to production.
 
 ## PR checklist for marketing-facing changes
 

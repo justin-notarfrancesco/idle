@@ -91,6 +91,37 @@ same PR.
   flips only in the PR that ships the real feature (the repo-wide honesty
   rule, applied to money).
 
+## 6. Bank data is read-only, and tokens are ciphertext at rest
+
+- Organizations connect real bank accounts through **Plaid** — balances and
+  transactions only. There is no money movement and none is possible: Idle
+  holds no credential that could initiate a payment, and the transfer
+  workflow stays demo-only until a licensed partner exists
+  (docs/compliance.md). Sandbox first: `PLAID_ENV=sandbox` until counsel
+  confirms the privacy footing, and the workspace labels the sandbox as
+  such.
+- **Plaid access tokens are stored only as AES-256-GCM ciphertext**
+  (`lib/bank/crypto.ts`, keyed by `PLAID_TOKEN_ENC_KEY`). The plaintext
+  exists in memory for the duration of a Plaid call and is never logged,
+  returned, or audited; Plaid request errors are reduced to their
+  `error_code` before logging because the raw objects embed the secret and
+  the token. **Revocation is honored on every path**: the
+  `USER_PERMISSION_REVOKED` webhook, dead-token API errors, and in-app
+  disconnect all converge on wiping the ciphertext (a DDL check pairs
+  `status = 'revoked'` with an empty token).
+- The `plaid_*` tables are **cached external observations, not books**:
+  Plaid is authoritative, so rows are overwritten on sync and balance
+  snapshots carry a `balance_as_of` stamp. ADR-3 (balances are derived,
+  never stored) governs ledger balances — a bank snapshot is an observed
+  fact, like a rate. §1 still applies in full: every monetary column is
+  BIGINT cents, converted exactly at the Plaid edge.
+- Real balances feed the same analytics as the demo — the yield-lost
+  counter and the ladder planner run `lib/analysis` unchanged on a daily
+  series reconstructed from snapshot + posted transactions
+  (`lib/bank/analytics.ts`). The planner on real balances is **planning
+  only** (a Growth entitlement, gated server-side); execution has no
+  footing and no code path.
+
 ## Directory map
 
 | Path          | Contents                                                  |
@@ -100,6 +131,7 @@ same PR.
 | `lib/ledger`  | Domain model: accounts, positions, demo + Postgres ledger |
 | `lib/db`      | Drizzle schema and client for Neon Postgres (server-only) |
 | `lib/billing` | Plan catalog, entitlements, Stripe (client-safe + server) |
+| `lib/bank`    | Read-only bank connections: Plaid, token crypto, analytics |
 | `drizzle`     | Checked-in SQL migrations (generated + custom triggers)   |
 | `app`         | Next.js App Router routes                                 |
 | `components`  | Shared React components (`components/ui` = shadcn/ui)     |

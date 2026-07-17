@@ -21,6 +21,7 @@ export default defineConfig({
         "lib/analysis/**/*.ts",
         "lib/orgs/**/*.ts",
         "lib/billing/**/*.ts",
+        "lib/bank/**/*.ts",
       ],
       // lib/rates/index.ts is the "use cache" wrapper — it only runs inside
       // the Next.js runtime, so it is exercised by e2e, not unit tests.
@@ -45,6 +46,14 @@ export default defineConfig({
         "lib/billing/server.ts",
         "lib/billing/actions.ts",
         "lib/billing/index.ts",
+        // Same split for the bank layer: the Plaid client, orchestration,
+        // and actions only run inside Next.js; the database service needs
+        // a real Postgres (integration suite).
+        "lib/bank/plaid.ts",
+        "lib/bank/server.ts",
+        "lib/bank/actions.ts",
+        "lib/bank/service.ts",
+        "lib/bank/index.ts",
       ],
       thresholds: {
         "lib/money/**/*.ts": {
@@ -79,6 +88,14 @@ export default defineConfig({
         // The plan catalog and webhook translation are what entitlements
         // hang off — same bar as the org authorization layer.
         "lib/billing/**/*.ts": {
+          statements: 95,
+          branches: 90,
+          functions: 85,
+          lines: 95,
+        },
+        // Token crypto, the balance reconstruction, and the revocation
+        // rules are the load-bearing parts of the bank layer.
+        "lib/bank/**/*.ts": {
           statements: 95,
           branches: 90,
           functions: 85,

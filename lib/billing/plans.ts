@@ -37,6 +37,8 @@ export interface PlanEntitlements {
   readonly auditRetentionDays: number | null;
   /** CSV download + the audit export endpoint. */
   readonly auditExport: boolean;
+  /** The T-bill ladder planner running on connected-bank balances. */
+  readonly realBalanceLadder: boolean;
 }
 
 export interface PlanDefinition {
@@ -57,6 +59,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       maxOwnedOrgs: 1,
       auditRetentionDays: 90,
       auditExport: false,
+      realBalanceLadder: false,
     },
   },
   growth: {
@@ -68,6 +71,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       maxOwnedOrgs: null,
       auditRetentionDays: null,
       auditExport: true,
+      realBalanceLadder: true,
     },
   },
   scale: {
@@ -79,6 +83,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       maxOwnedOrgs: null,
       auditRetentionDays: null,
       auditExport: true,
+      realBalanceLadder: true,
     },
   },
 };
@@ -150,8 +155,8 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       { label: "1 organization, 2 seats", status: "live" },
       { label: "Roles and invitations (owner, admin, viewer)", status: "live" },
       { label: "Append-only audit log — 90 days of history", status: "live" },
-      { label: "Read-only bank balances", status: "coming_soon" },
-      { label: "Yield-lost analytics on your real balances", status: "coming_soon" },
+      { label: "Read-only bank balances (via Plaid)", status: "live" },
+      { label: "Yield-lost analytics on your real balances", status: "live" },
     ],
     cta: { label: "Join the waitlist", href: "/waitlist" },
   },
@@ -164,7 +169,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       { label: "Everything in Starter", status: "live" },
       { label: "Unlimited seats and organizations", status: "live" },
       { label: "Full audit history, CSV download + export endpoint", status: "live" },
-      { label: "Ladder planning on your real balances", status: "coming_soon" },
+      { label: "Ladder planning on your real balances", status: "live" },
       { label: "API keys for programmatic access", status: "coming_soon" },
     ],
     cta: { label: "Manage your plan in the app", href: "/app/organization" },

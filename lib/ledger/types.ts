@@ -81,7 +81,12 @@ export interface JournalEntry {
 // ---------------------------------------------------------------------------
 // Audit trail
 
-export type AuditKind = "journal_entry" | "transfer_transition" | "demo" | "org";
+export type AuditKind =
+  | "journal_entry"
+  | "transfer_transition"
+  | "demo"
+  | "org"
+  | "bank";
 
 /** An audit event as produced by domain code, before the log assigns `seq`. */
 export interface AuditEventInput {

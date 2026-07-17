@@ -354,6 +354,129 @@ export const transferEvents = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Bank connections (Plaid) — read-only external data
+//
+// These tables are NOT the books. They are a cache of facts another system
+// (the customer's bank, via Plaid) is authoritative for: which accounts are
+// connected, their last observed balances, and recent transactions. Unlike
+// the ledger they are mutable by design — a sync overwrites the snapshot,
+// and the `balance_as_of` timestamp says how stale it is. Balances here are
+// observations, never derived claims, so ADR-3 ("balances are derived, never
+// stored") does not apply; §1 still does — every monetary column is BIGINT
+// cents.
+//
+// The Plaid access token is stored ONLY as AES-256-GCM ciphertext
+// (`lib/bank/crypto.ts`, keyed by `PLAID_TOKEN_ENC_KEY`). The plaintext
+// token exists in memory for the duration of a Plaid call and must never be
+// logged, audited, or serialized. Revocation wipes the ciphertext.
+
+export const plaidItems = pgTable(
+  "plaid_items",
+  {
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    id: uuid("id").notNull().defaultRandom(),
+    /** Plaid's item id — how webhooks (which carry no org) find the row. */
+    plaidItemId: text("plaid_item_id").notNull(),
+    institutionId: text("institution_id"),
+    institutionName: text("institution_name").notNull(),
+    /**
+     * AES-256-GCM ciphertext of the access token (`v1:` format, see
+     * lib/bank/crypto.ts). Emptied when the connection is revoked.
+     */
+    accessTokenCiphertext: text("access_token_ciphertext").notNull(),
+    /**
+     * `active` → syncing; `login_required` → the bank wants the user back
+     * through Link (update mode); `revoked` → access is gone (user revoked
+     * at the bank, or we disconnected) and the ciphertext has been wiped.
+     */
+    status: text("status").notNull().default("active"),
+    /** `/transactions/sync` cursor; null before the first sync. */
+    transactionsCursor: text("transactions_cursor"),
+    /** Clerk user id of the member who connected it. */
+    connectedBy: text("connected_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    uniqueIndex("plaid_items_plaid_item_id_unique").on(t.plaidItemId),
+    check(
+      "plaid_items_status_check",
+      sql`${t.status} in ('active', 'login_required', 'revoked')`,
+    ),
+    // A revoked item may not retain a token; a live one must have it.
+    check(
+      "plaid_items_revoked_token_check",
+      sql`(${t.status} = 'revoked') = (${t.accessTokenCiphertext} = '')`,
+    ),
+  ],
+);
+
+export const plaidAccounts = pgTable(
+  "plaid_accounts",
+  {
+    orgId: uuid("org_id").notNull(),
+    itemId: uuid("item_id").notNull(),
+    /** Plaid's persistent account id, unique per org. */
+    id: text("id").notNull(),
+    name: text("name").notNull(),
+    /** Last 2–4 digits, for display ("Checking ••4321"). */
+    mask: text("mask"),
+    /** Plaid type/subtype (`depository`/`checking`, …), kept verbatim. */
+    type: text("type").notNull(),
+    subtype: text("subtype"),
+    /** Latest observed balances — a snapshot, stamped `balance_as_of`. */
+    availableCents: bigint("available_cents", { mode: "bigint" }),
+    currentCents: bigint("current_cents", { mode: "bigint" }),
+    balanceAsOf: timestamp("balance_as_of", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    foreignKey({
+      columns: [t.orgId, t.itemId],
+      foreignColumns: [plaidItems.orgId, plaidItems.id],
+      name: "plaid_accounts_item_fk",
+    }),
+    index("plaid_accounts_item_idx").on(t.orgId, t.itemId),
+  ],
+);
+
+export const plaidTransactions = pgTable(
+  "plaid_transactions",
+  {
+    orgId: uuid("org_id").notNull(),
+    accountId: text("account_id").notNull(),
+    /** Plaid's transaction id, unique per org. */
+    id: text("id").notNull(),
+    /** Posting date, ISO `YYYY-MM-DD` — a wall-calendar fact. */
+    date: date("date", { mode: "string" }).notNull(),
+    name: text("name").notNull(),
+    /**
+     * Plaid's sign convention, in integer cents: positive means money left
+     * the account (an outflow), negative means it arrived.
+     */
+    amountCents: bigint("amount_cents", { mode: "bigint" }).notNull(),
+    pending: boolean("pending").notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    foreignKey({
+      columns: [t.orgId, t.accountId],
+      foreignColumns: [plaidAccounts.orgId, plaidAccounts.id],
+      name: "plaid_transactions_account_fk",
+    }),
+    index("plaid_transactions_account_date_idx").on(t.orgId, t.accountId, t.date),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Audit log (append-only)
 
 export const auditEvents = pgTable(
@@ -376,7 +499,7 @@ export const auditEvents = pgTable(
     primaryKey({ columns: [t.orgId, t.seq] }),
     check(
       "audit_events_kind_check",
-      sql`${t.kind} in ('journal_entry', 'transfer_transition', 'demo', 'org')`,
+      sql`${t.kind} in ('journal_entry', 'transfer_transition', 'demo', 'org', 'bank')`,
     ),
     check("audit_events_seq_nonnegative_check", sql`${t.seq} >= 0`),
   ],
