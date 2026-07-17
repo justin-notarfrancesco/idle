@@ -19,6 +19,7 @@ import { formatCents } from "@/lib/money";
 import { deriveBalances } from "./accounts";
 import { appendAudit, journalAudit } from "./audit";
 import { easternDate, easternInstant } from "./calendar";
+import { generateCatchUpData, type CatchUpData } from "./catchup";
 import { journalEntry } from "./journal";
 import { tbillInterest, tbillValueOn } from "./tbills";
 import {
@@ -77,6 +78,14 @@ export interface TransferActionOptions {
 export interface LedgerActions {
   /** Wipe everything and regenerate history — the "reset demo" action. */
   resetDemo(rates: SeedRates, options?: SeedOptions): void;
+  /**
+   * Extend a previously seeded journal through today: append the recurring
+   * activity (payroll, vendors, revenue, dividends) for every day since the
+   * last simulated one, then process anything that came due in the meantime
+   * (`advanceClock(0)`). No-op on a fresh or same-day ledger, so it is safe
+   * to call on every hydration. `options.now` pins "today" in tests.
+   */
+  catchUpDemo(rates: SeedRates, options?: { readonly now?: Date }): void;
   createTransfer(
     input: Omit<TransferDraftInput, "id">,
     options?: TransferActionOptions,
@@ -228,6 +237,48 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
               nextTransferSeq: 1,
               clockOffsetMs: 0,
             });
+          },
+
+          catchUpDemo(rates, actionOptions) {
+            const state = get();
+            if (state.seededAt === null || state.entries.length === 0) return;
+            const now = actionOptions?.now ?? demoNow(state);
+            const to = easternDate(now);
+            let from = state.entries[0].date;
+            for (const entry of state.entries) {
+              if (entry.date > from) from = entry.date;
+            }
+            if (to <= from) return;
+            let data: CatchUpData;
+            try {
+              data = generateCatchUpData(rates, {
+                entries: state.entries,
+                seedNumber: state.seedNumber,
+                from,
+                to,
+              });
+            } catch {
+              // Generation is pure, so nothing was applied. Past the supported
+              // Fed calendar (or any other planning failure) a stale chart
+              // beats a hydration crash — the dashboard still works.
+              return;
+            }
+            if (data.entries.length > 0) {
+              set((s) => ({
+                entries: [...s.entries, ...data.entries],
+                auditLog: appendAudit(s.auditLog, [
+                  {
+                    timestamp: now.toISOString(),
+                    actor: "system",
+                    kind: "demo",
+                    description: `Demo caught up: ${from} → ${to}`,
+                  },
+                  ...data.auditInputs,
+                ]),
+              }));
+            }
+            // The world also settled and matured what came due while away.
+            get().advanceClock(0);
           },
 
           createTransfer(input, actionOptions) {

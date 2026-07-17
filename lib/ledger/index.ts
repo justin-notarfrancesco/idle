@@ -73,6 +73,12 @@ export {
 } from "./seed";
 
 export {
+  generateCatchUpData,
+  type CatchUpData,
+  type CatchUpInput,
+} from "./catchup";
+
+export {
   LEDGER_STORAGE_KEY,
   createLedgerStore,
   demoNow,
