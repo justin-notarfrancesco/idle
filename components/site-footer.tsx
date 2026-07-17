@@ -1,8 +1,9 @@
 /**
  * The legal line, rendered at the bottom of every surface (app shell,
- * landing, share). One sentence each: who Idle is, what the demo is, not
- * advice, no affiliation — the same boundaries the about dialog spells out
- * at length.
+ * landing, share, legal pages). One sentence each: who Idle is, what the
+ * demo is, not advice, no affiliation — plus the doors into the legal
+ * surface itself (disclosures, terms, privacy), so no page is more than one
+ * click from the full boundaries.
  */
 
 import Link from "next/link";
@@ -37,6 +38,28 @@ export function SiteFooter() {
           className="underline underline-offset-4 hover:text-foreground"
         >
           Pricing
+        </Link>
+        {" · "}
+        <Link
+          href="/disclosures"
+          data-testid="footer-disclosures"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Product status &amp; disclosures
+        </Link>
+        {" · "}
+        <Link
+          href="/legal/terms"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Terms
+        </Link>
+        {" · "}
+        <Link
+          href="/legal/privacy"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Privacy
         </Link>
         {" · "}
         <a
