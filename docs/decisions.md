@@ -199,6 +199,10 @@ it — no account, no card, no gate.
 
 Two honesty rules bind this surface: the pricing page marks every feature
 "live" or "coming soon" and the flag flips only in the PR that ships the
-feature; and the paid tier stays in Stripe test mode until the legal/
-compliance surface (Terms, disclosures — the next prompt in the roadmap)
-has landed.
+feature; and the paid tier stays in Stripe test mode until counsel has
+reviewed the legal surface. The Terms, Privacy Policy, and disclosures now
+exist as drafts, but drafts marked "for review by counsel" are scaffolding
+for the footing, not the footing — the gate (written down in
+docs/compliance.md's blocked-capabilities table) is the PR that lands
+counsel's revisions and removes the draft banners, and live mode flips no
+earlier than that.
