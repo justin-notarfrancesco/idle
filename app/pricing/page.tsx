@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, ClockIcon } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
+import { LogoMark } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -50,8 +51,8 @@ export default function PricingPage() {
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-5">
         <Link href="/" className="flex items-center gap-2">
+          <LogoMark className="h-5" />
           <span className="text-[15px] font-semibold tracking-tight">idle</span>
-          <span aria-hidden className="mt-1.5 size-1.5 rounded-full bg-chart-1" />
         </Link>
         <AuthNav />
       </header>
