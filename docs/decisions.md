@@ -206,3 +206,40 @@ for the footing, not the footing — the gate (written down in
 docs/compliance.md's blocked-capabilities table) is the PR that lands
 counsel's revisions and removes the draft banners, and live mode flips no
 earlier than that.
+
+## ADR-13: Bank connections are read-only, and the token is the whole threat model
+
+Plaid is the wedge because read-only needs no money-movement footing: Idle
+sees balances and transactions and can never move a cent — there is no
+credential in the system that could. That asymmetry (real insight, zero
+custody risk) is the product thesis, so the integration is built to make it
+provable rather than asserted. The transfer workflow remains demo-only; the
+workspace ladder planner on real balances is planning math with no execution
+path, and its footer says exactly why.
+
+What Idle *does* hold is a Plaid access token per connection, which makes
+the token the asset to defend. It is encrypted with AES-256-GCM before it
+touches Postgres (`lib/bank/crypto.ts` is environment-free and unit-tested
+for roundtrip, tamper, and wrong-key), the plaintext lives only inside a
+Plaid call, and nothing may log it — including by accident: Plaid request
+errors embed the request headers and body (the secret and the token), so
+they are reduced to a bare `error_code` before any logging or rethrow.
+Revocation is honored on every path it can arrive by — the
+`USER_PERMISSION_REVOKED` webhook (signature-verified, like Stripe's),
+dead-token API error codes, and in-app disconnect (which calls
+`/item/remove` first) — and all of them converge on one transition that
+wipes the ciphertext; a DDL check makes `revoked` and an intact token
+unrepresentable together.
+
+The `plaid_*` tables look like they violate ADR-3 (balances are never
+stored) and don't: ADR-3 is about *derived claims* drifting from the entries
+that justify them, and a bank balance is not derived — it is an observation
+another system is authoritative for, cached with a `balance_as_of` stamp
+exactly like a rate quote. The daily series the yield-lost math folds is
+reconstructed from the snapshot minus posted transactions
+(`lib/bank/analytics.ts`), pending activity excluded, unknown days counting
+zero — rounding toward modesty, same as the demo. Sandbox-first is a gate,
+not a caveat: `PLAID_ENV=sandbox` until counsel confirms GLBA treatment
+(docs/compliance.md), and the workspace wears a "Sandbox" badge whenever
+that is true, because a simulated bank saying otherwise is the exact
+dishonesty rule this repo exists to not break.

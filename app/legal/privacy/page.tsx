@@ -58,6 +58,22 @@ export default function PrivacyPage() {
             record for your organization, not analytics.
           </li>
           <li>
+            <b className="text-foreground">Connected bank data (Plaid).</b>{" "}
+            If your organization connects a bank account, our data
+            aggregator Plaid provides — read-only — the institution name,
+            account names, masked account numbers, account types, balances,
+            and transactions (date, description, amount). You authenticate
+            at your bank inside Plaid&apos;s flow; your bank credentials
+            never touch Idle. The access token Plaid issues is stored only
+            encrypted (AES-256-GCM) and is discarded when you disconnect or
+            revoke access at your bank. Idle cannot move money through a
+            connected account. Plaid&apos;s own handling is governed by its{" "}
+            <a href="https://plaid.com/legal/#end-user-privacy-policy">
+              End User Privacy Policy
+            </a>
+            .
+          </li>
+          <li>
             <b className="text-foreground">Billing (Stripe).</b> For paid
             plans we store your organization&apos;s Stripe customer and
             subscription identifiers and subscription status. Card numbers

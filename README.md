@@ -32,11 +32,15 @@ Honest accounting of what's live versus what's in development:
   viewer roles (viewers are read-only), and an append-only, CSV-exportable
   audit log — who did what, when, from where. Each organization's ledger
   persists in Postgres, tenant-scoped by construction.
+- Read-only bank connections via Plaid: balances and transactions only, no
+  money movement possible. The yield-lost counter and ladder planner run
+  against your actual cash; access tokens are encrypted at rest and
+  revocation is honored on every path. Runs against Plaid's sandbox
+  (labeled in-product) until counsel confirms the privacy footing for
+  production bank data.
 
 **In development** (not live — the demo simulates these)
 
-- Read-only bank connections, so the yield-lost and ladder analytics run
-  against your actual balances.
 - Real money movement, which requires a licensed partner and will not ship
   before that footing exists.
 

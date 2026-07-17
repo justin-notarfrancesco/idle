@@ -46,7 +46,22 @@ export interface YieldLostCounterProps {
   rates: OpportunityRates;
   /** Provenance of the bill yield, for the popover. */
   bill: BillYield;
+  /**
+   * What the idle balance is, for the popover ("Operating Checking" in the
+   * demo, "Connected checking & savings" on real balances).
+   */
+  idleLabel?: string;
+  /** The popover's assumption bullets; defaults to the demo-ledger set. */
+  assumptionNotes?: readonly string[];
 }
+
+/** The demo ledger's assumption bullets — the historical default copy. */
+const DEMO_ASSUMPTION_NOTES: readonly string[] = [
+  "Simple interest, actual/365, no compounding — this slightly understates the true cost.",
+  "Payroll, money-market, and T-bill balances are excluded — only checking cash counts as idle.",
+  "Past days use each day's closing balance; today accrues live from midnight ET on today's balance.",
+  "Days before this demo's ledger history count as zero.",
+];
 
 export function YieldLostCounter({
   mtdBaseCents,
@@ -55,6 +70,8 @@ export function YieldLostCounter({
   dayStartMs,
   rates,
   bill,
+  idleLabel = "Operating Checking",
+  assumptionNotes = DEMO_ASSUMPTION_NOTES,
 }: YieldLostCounterProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -85,7 +102,12 @@ export function YieldLostCounter({
           />{" "}
           over the trailing 12 months
         </p>
-        <HowCalculated balanceCents={balanceCents} bill={bill} />
+        <HowCalculated
+          balanceCents={balanceCents}
+          bill={bill}
+          idleLabel={idleLabel}
+          notes={assumptionNotes}
+        />
       </div>
     </div>
   );
@@ -95,9 +117,13 @@ export function YieldLostCounter({
 function HowCalculated({
   balanceCents,
   bill,
+  idleLabel,
+  notes,
 }: {
   balanceCents: bigint;
   bill: BillYield;
+  idleLabel: string;
+  notes: readonly string[];
 }) {
   return (
     <Popover>
@@ -115,7 +141,7 @@ function HowCalculated({
             <div className="flex justify-between gap-2">
               <dt className="text-muted-foreground">Idle cash</dt>
               <dd className="text-right">
-                Operating Checking, {formatMoney(money(balanceCents))} today
+                {idleLabel}, {formatMoney(money(balanceCents))} today
               </dd>
             </div>
             <div className="flex justify-between gap-2">
@@ -131,19 +157,9 @@ function HowCalculated({
             </div>
           </dl>
           <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
-            <li>
-              Simple interest, actual/365, no compounding — this slightly
-              understates the true cost.
-            </li>
-            <li>
-              Payroll, money-market, and T-bill balances are excluded — only
-              checking cash counts as idle.
-            </li>
-            <li>
-              Past days use each day&apos;s closing balance; today accrues live
-              from midnight ET on today&apos;s balance.
-            </li>
-            <li>Days before this demo&apos;s ledger history count as zero.</li>
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
           </ul>
         </div>
       </PopoverContent>
