@@ -69,6 +69,28 @@ same PR.
   the ledger integration suite runs against a real Postgres in CI (a Neon
   branch per PR).
 
+## 5. Billing is per organization; entitlements are enforced server-side
+
+- Organizations are the billing entity. Each org has a plan (Starter is the
+  free default — encoded as *no* `organization_billing` row; Growth is a
+  Stripe subscription; Scale is sales-assigned). The plan catalog — tiers,
+  display prices, entitlements, and pricing-page copy — is one client-safe
+  module, `lib/billing/plans.ts`, so what we sell and what we enforce cannot
+  drift apart.
+- **Only Stripe's signature-verified webhook writes subscription state.**
+  Checkout success redirects grant nothing; `/api/webhooks/stripe` verifies
+  every payload against the signing secret, applies state idempotently, and
+  audits plan changes to the same append-only log as everything else.
+- **Every entitlement is enforced where the action happens** — seat limits
+  inside the invite transaction under the org row lock, the org cap in the
+  create action, audit retention and export in the server components and the
+  export route handler. UI affordances mirror gates; they are never the gate.
+- **The demo is never gated.** The Meridian sandbox needs no account, no
+  card, and no plan — it's the top of the funnel.
+- Pricing copy distinguishes **live** from **coming soon**, and the flag
+  flips only in the PR that ships the real feature (the repo-wide honesty
+  rule, applied to money).
+
 ## Directory map
 
 | Path          | Contents                                                  |
@@ -77,6 +99,7 @@ same PR.
 | `lib/rates`   | FRED / Treasury FiscalData clients (server-only)          |
 | `lib/ledger`  | Domain model: accounts, positions, demo + Postgres ledger |
 | `lib/db`      | Drizzle schema and client for Neon Postgres (server-only) |
+| `lib/billing` | Plan catalog, entitlements, Stripe (client-safe + server) |
 | `drizzle`     | Checked-in SQL migrations (generated + custom triggers)   |
 | `app`         | Next.js App Router routes                                 |
 | `components`  | Shared React components (`components/ui` = shadcn/ui)     |

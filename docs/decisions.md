@@ -170,3 +170,35 @@ record, not analytics; full user agents are never stored). Org lifecycle
 events (`kind: "org"`) append to the same trigger-protected, append-only log
 as the books, so "organization created" is every workspace's event zero and
 the activity view is never empty.
+
+## ADR-12: Billing hangs off the organization, and the webhook is the only writer
+
+Stripe subscriptions attach to organizations, not users — the org is the
+tenancy boundary (ADR-10), the seat container, and the thing a finance team
+actually buys for. `organization_billing` is one nullable-by-absence row per
+org: no row means the free Starter plan, so the common case costs no write
+and no Stripe object. The plan catalog (`lib/billing/plans.ts`) is a single
+client-safe module holding tiers, display prices, entitlements, and the
+pricing page's feature copy; the pricing page renders from it and every
+server gate reads from it, which makes "sell it here, forget to enforce it
+there" structurally impossible.
+
+Entitlements move only when Stripe says so: `/api/webhooks/stripe` verifies
+each event's signature, resolves the organization from the metadata Checkout
+stamped onto the subscription, and lands the state idempotently under the
+same org row lock as every other mutation — replays converge, plan changes
+append exactly one `org` audit event, and a checkout success redirect grants
+nothing (it only renders a "processing" note). Statuses where Stripe is
+still collecting (`past_due`) keep Growth; terminal ones fall back to
+Starter. `scale` is sales-assigned by an operator and sticky against
+subscription churn. Gates sit where the action happens: the seat limit is
+checked inside the invite/accept transactions, the one-free-org cap in the
+create action, and audit retention + CSV export in the server components and
+the export route handler. The Meridian demo is deliberately outside all of
+it — no account, no card, no gate.
+
+Two honesty rules bind this surface: the pricing page marks every feature
+"live" or "coming soon" and the flag flips only in the PR that ships the
+feature; and the paid tier stays in Stripe test mode until the legal/
+compliance surface (Terms, disclosures — the next prompt in the roadmap)
+has landed.

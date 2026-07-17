@@ -18,18 +18,20 @@ describe("the role model", () => {
       "invite_members",
       "manage_members",
       "manage_org",
+      "manage_billing",
     ] as const) {
       expect(can("owner", permission)).toBe(true);
     }
   });
 
-  it("admins move money and invite, but never manage members or the org", () => {
+  it("admins move money and invite, but never manage members, the org, or billing", () => {
     expect(can("admin", "view")).toBe(true);
     expect(can("admin", "initiate_transfers")).toBe(true);
     expect(can("admin", "approve_transfers")).toBe(true);
     expect(can("admin", "invite_members")).toBe(true);
     expect(can("admin", "manage_members")).toBe(false);
     expect(can("admin", "manage_org")).toBe(false);
+    expect(can("admin", "manage_billing")).toBe(false);
   });
 
   it("viewers are read-only — most importantly, they can't initiate transfers", () => {
@@ -39,6 +41,7 @@ describe("the role model", () => {
     expect(can("viewer", "invite_members")).toBe(false);
     expect(can("viewer", "manage_members")).toBe(false);
     expect(can("viewer", "manage_org")).toBe(false);
+    expect(can("viewer", "manage_billing")).toBe(false);
   });
 
   it("owner is never an invitable role", () => {

@@ -37,8 +37,15 @@ export default async function LandingPage() {
     <div className="flex min-h-dvh flex-col">
       <header
         data-testid="landing-auth-nav"
-        className="mx-auto flex w-full max-w-6xl justify-end px-6 pt-5"
+        className="mx-auto flex w-full max-w-6xl items-center justify-end gap-4 px-6 pt-5"
       >
+        <Link
+          href="/pricing"
+          data-testid="landing-pricing"
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          Pricing
+        </Link>
         <AuthNav />
       </header>
       <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-6 pt-6 pb-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">

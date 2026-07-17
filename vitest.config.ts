@@ -20,6 +20,7 @@ export default defineConfig({
         "lib/ledger/**/*.ts",
         "lib/analysis/**/*.ts",
         "lib/orgs/**/*.ts",
+        "lib/billing/**/*.ts",
       ],
       // lib/rates/index.ts is the "use cache" wrapper — it only runs inside
       // the Next.js runtime, so it is exercised by e2e, not unit tests.
@@ -27,7 +28,9 @@ export default defineConfig({
       // they are covered by the integration suite (`pnpm test:db`) that CI
       // runs against a Neon branch per PR, not by the unit-coverage run.
       // The server-only wrappers (lib/ledger/server.ts, lib/orgs/server.ts,
-      // lib/orgs/actions.ts, lib/orgs/index.ts) only run inside Next.js.
+      // lib/orgs/actions.ts, lib/orgs/index.ts, and their lib/billing
+      // equivalents incl. stripe.ts) only run inside Next.js;
+      // lib/billing/service.ts needs a real database like the others.
       exclude: [
         "lib/**/*.test.ts",
         "lib/rates/index.ts",
@@ -37,6 +40,11 @@ export default defineConfig({
         "lib/orgs/server.ts",
         "lib/orgs/actions.ts",
         "lib/orgs/index.ts",
+        "lib/billing/service.ts",
+        "lib/billing/stripe.ts",
+        "lib/billing/server.ts",
+        "lib/billing/actions.ts",
+        "lib/billing/index.ts",
       ],
       thresholds: {
         "lib/money/**/*.ts": {
@@ -63,6 +71,14 @@ export default defineConfig({
         // Roles, request-source parsing, and the viewer guard are small and
         // pure — the authorization layer holds the ledger's bar.
         "lib/orgs/**/*.ts": {
+          statements: 95,
+          branches: 90,
+          functions: 85,
+          lines: 95,
+        },
+        // The plan catalog and webhook translation are what entitlements
+        // hang off — same bar as the org authorization layer.
+        "lib/billing/**/*.ts": {
           statements: 95,
           branches: 90,
           functions: 85,

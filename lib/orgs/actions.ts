@@ -16,6 +16,8 @@
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { clerkClient } from "@clerk/nextjs/server";
+import { canCreateAnotherOrg, entitlementsFor } from "@/lib/billing/plans";
+import { getOrgPlan, listOwnedOrgPlans } from "@/lib/billing/service";
 import { getDb } from "@/lib/db";
 import { can, isInvitableRole, isOrgRole, type OrgRole } from "./roles";
 import {
@@ -56,6 +58,8 @@ const SERVICE_ERROR_MESSAGE: Record<OrgServiceError, string> = {
   email_mismatch: "This invitation was addressed to a different email.",
   member_not_found: "That member no longer exists.",
   last_owner: "An organization needs at least one owner.",
+  seat_limit:
+    "This organization's plan is out of seats. Upgrade to Growth for unlimited seats.",
 };
 
 function fail(message: string): { ok: false; message: string } {
@@ -92,6 +96,16 @@ export async function createOrgAction(
     return {
       status: "error",
       message: "Give the organization a name between 2 and 64 characters.",
+    };
+  }
+  // Plan gate: free accounts own one organization; any paid org lifts the
+  // cap. A best-effort check (not under a lock) — it guards a business
+  // limit, not an invariant.
+  if (!canCreateAnotherOrg(await listOwnedOrgPlans(getDb(), user.userId))) {
+    return {
+      status: "error",
+      message:
+        "The Starter plan includes one organization. Upgrade one of yours to Growth to create more.",
     };
   }
   const orgId = await createOrganization(getDb(), { name, owner: user });
@@ -140,7 +154,17 @@ export async function inviteMemberAction(
     return { status: "error", message: "That's you — no need for an invitation." };
   }
 
-  const result = await createInvite(getDb(), { orgId, email, role, actor: user });
+  // The plan's seat entitlement rides into the transaction, where it is
+  // checked under the org row lock — the gate lives server-side, with the
+  // mutation.
+  const seatLimit = entitlementsFor(await getOrgPlan(getDb(), orgId)).maxSeats;
+  const result = await createInvite(getDb(), {
+    orgId,
+    email,
+    role,
+    actor: user,
+    seatLimit,
+  });
   if (!result.ok) {
     return { status: "error", message: SERVICE_ERROR_MESSAGE[result.error] };
   }
@@ -194,7 +218,12 @@ export async function revokeInviteAction(
 export async function acceptInviteAction(inviteId: string): Promise<ActionResult> {
   const user = await requireIdentity();
   if (user === null) return fail("Sign in first.");
-  const result = await acceptInvite(getDb(), { inviteId, user });
+  const result = await acceptInvite(getDb(), {
+    inviteId,
+    user,
+    getSeatLimit: async (orgId) =>
+      entitlementsFor(await getOrgPlan(getDb(), orgId)).maxSeats,
+  });
   if (!result.ok) return fail(SERVICE_ERROR_MESSAGE[result.error]);
   await setActiveOrgCookie(result.value.orgId);
   revalidateWorkspace();

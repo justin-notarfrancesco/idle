@@ -143,6 +143,45 @@ export const organizationInvites = pgTable(
   ],
 );
 
+/**
+ * One row per organization that has ever touched Stripe. Absence of a row —
+ * the common case — means the free Starter plan; `lib/billing` resolves it
+ * that way, so nothing is written until a checkout begins. `plan` is what
+ * entitlement checks read, and only the signature-verified webhook (or an
+ * operator, for `scale`) writes it — never a success redirect.
+ */
+export const organizationBilling = pgTable(
+  "organization_billing",
+  {
+    orgId: uuid("org_id")
+      .primaryKey()
+      .references(() => organizations.id),
+    stripeCustomerId: text("stripe_customer_id").notNull(),
+    stripeSubscriptionId: text("stripe_subscription_id"),
+    plan: text("plan").notNull().default("starter"),
+    /** Raw Stripe subscription status, kept for support/debugging. */
+    subscriptionStatus: text("subscription_status"),
+    currentPeriodEnd: timestamp("current_period_end", {
+      withTimezone: true,
+      mode: "date",
+    }),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("organization_billing_customer_unique").on(t.stripeCustomerId),
+    check(
+      "organization_billing_plan_check",
+      sql`${t.plan} in ('starter', 'growth', 'scale')`,
+    ),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Chart of accounts
 
