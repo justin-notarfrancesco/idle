@@ -167,7 +167,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       { label: "Ladder planning on your real balances", status: "coming_soon" },
       { label: "API keys for programmatic access", status: "coming_soon" },
     ],
-    cta: { label: "Upgrade from your workspace", href: "/app/organization" },
+    cta: { label: "Manage your plan in the app", href: "/app/organization" },
     highlight: true,
   },
   {

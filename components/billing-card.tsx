@@ -90,7 +90,12 @@ export function BillingCard({
           {canManage && planId === "starter" && (
             <form action={checkoutAction}>
               <input type="hidden" name="orgId" value={orgId} />
-              <Button size="sm" disabled={checkoutPending} data-testid="billing-upgrade">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={checkoutPending}
+                data-testid="billing-upgrade"
+              >
                 <CreditCardIcon data-icon="inline-start" />
                 {checkoutPending ? "Opening Stripe…" : "Upgrade to Growth"}
               </Button>
@@ -100,6 +105,7 @@ export function BillingCard({
             <form action={portalAction}>
               <input type="hidden" name="orgId" value={orgId} />
               <Button
+                type="submit"
                 size="sm"
                 variant="outline"
                 disabled={portalPending}
