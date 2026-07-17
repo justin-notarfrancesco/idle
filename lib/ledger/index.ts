@@ -1,7 +1,14 @@
 /**
- * Public entry point for the ledger simulation. Client-safe: nothing in this
- * module (or its imports) touches server-only code — rate types come from
+ * Public entry point for the ledger. Client-safe: nothing in this module (or
+ * its imports) touches server-only code — rate types come from
  * `lib/rates/types`, never the server-only `lib/rates` index.
+ *
+ * One interface, two implementations ({@link LedgerBackend}):
+ * - the seeded in-memory demo store (exported here, powers the Meridian
+ *   Robotics sandbox), and
+ * - the persistent tenant-scoped Postgres ledger, reached through the
+ *   server-only twin `lib/ledger/server.ts` — it binds `DATABASE_URL`, so it
+ *   cannot be re-exported from this client-safe index.
  */
 
 export {
@@ -24,6 +31,13 @@ export {
 } from "./journal";
 
 export { appendAudit, journalAudit } from "./audit";
+
+export {
+  createDemoLedgerBackend,
+  type DemoLedgerSource,
+  type LedgerBackend,
+  type LedgerSnapshot,
+} from "./backend";
 
 export {
   DUAL_APPROVAL_THRESHOLD_CENTS,

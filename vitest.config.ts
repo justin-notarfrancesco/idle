@@ -22,7 +22,16 @@ export default defineConfig({
       ],
       // lib/rates/index.ts is the "use cache" wrapper — it only runs inside
       // the Next.js runtime, so it is exercised by e2e, not unit tests.
-      exclude: ["lib/**/*.test.ts", "lib/rates/index.ts"],
+      // lib/ledger/postgres.ts needs a real database: it is covered by the
+      // integration suite (postgres.test.ts, `pnpm test:db`) that CI runs
+      // against a Neon branch per PR, not by the unit-coverage run. Its
+      // server-only wrapper lib/ledger/server.ts only runs inside Next.js.
+      exclude: [
+        "lib/**/*.test.ts",
+        "lib/rates/index.ts",
+        "lib/ledger/postgres.ts",
+        "lib/ledger/server.ts",
+      ],
       thresholds: {
         "lib/money/**/*.ts": {
           statements: 100,

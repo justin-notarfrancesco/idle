@@ -1,10 +1,19 @@
 # lib/ledger
 
-The simulated internal state of **Meridian Robotics** — the sample
-seed-stage startup ($14M raised) the demo dashboards. Nothing in this module
-moves real money; it is a simulation over live public rate data. Everything
-is client-safe, and pure except the Zustand store; rate types come from
-`lib/rates/types`, never the server-only `lib/rates` index.
+Idle's ledger domain: the pure double-entry model, the transfer state
+machine, and one backend interface with two implementations —
+
+- the **demo** ledger of **Meridian Robotics**, the sample company the public
+  demo dashboards: seeded, in-memory (Zustand + localStorage), simulated —
+  nothing in it moves real money; and
+- the **persistent** ledger for signed-in customers: Neon Postgres via
+  Drizzle (`postgres.ts`, schema in [`lib/db`](../db)), tenant-scoped to one
+  organization by construction.
+
+Both run the same pure transition functions; only where facts live differs.
+`index.ts` is client-safe (rate types come from `lib/rates/types`, never the
+server-only `lib/rates` index); server code reaches the persistent ledger
+through `server.ts`.
 
 | File           | Contents                                                              |
 | -------------- | --------------------------------------------------------------------- |
@@ -17,6 +26,9 @@ is client-safe, and pure except the Zustand store; rate types come from
 | `seed.ts`      | Deterministic ~6-month history generator (payroll, vendors, sweeps)   |
 | `calendar.ts`  | ISO-date arithmetic + ET wall-clock helpers                           |
 | `store.ts`     | Zustand store, bigint-safe localStorage persistence, `resetDemo`      |
+| `backend.ts`   | The shared `LedgerBackend` interface + the demo adapter               |
+| `postgres.ts`  | Persistent implementation: org-locked transactions, BIGINT cents      |
+| `server.ts`    | Server-only entry binding `DATABASE_URL` (`getLedgerForOrg`)          |
 
 Invariants the tests enforce:
 
@@ -28,5 +40,11 @@ Invariants the tests enforce:
   both `initiatedAt` and `expectedSettlementDate`.
 - **Live data layers onto the simulation** only through T-bill quotes and the
   money-market rate passed into `generateSeedData` / `purchaseTBill`.
+- **The persistent ledger cannot read across tenants** — a backend is bound
+  to one org id at construction, and the integration suite
+  (`postgres.test.ts`, run against a real Postgres — a Neon branch per PR in
+  CI, `TEST_DATABASE_URL=… pnpm test:db` locally) proves two orgs stay
+  mutually invisible, that posted history is append-only at the database
+  level, and that every state-machine guarantee above survives persistence.
 
 See [ARCHITECTURE.md](../../ARCHITECTURE.md) for the locked decisions.
