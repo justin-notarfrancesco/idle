@@ -4,6 +4,8 @@ import { ArrowRightIcon, ListIcon } from "lucide-react";
 import { WorkspaceActivity } from "@/components/workspace-activity";
 import { WorkspaceEmpty } from "@/components/workspace-empty";
 import { buttonVariants } from "@/components/ui/button";
+import { retentionCutoff } from "@/lib/billing/plans";
+import { getEntitlementsForOrg } from "@/lib/billing/server";
 import { getGuardedLedger, getOrgContext } from "@/lib/orgs/server";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +48,18 @@ export default async function WorkspaceActivityPage() {
     );
   }
 
-  const snapshot = await getGuardedLedger(active, context.user).getSnapshot();
+  // Both plan gates are applied here, on the server: the retention window
+  // trims what leaves the database, and the export entitlement decides
+  // whether the CSV endpoint is offered (that endpoint re-checks on its own).
+  const [snapshot, entitlements] = await Promise.all([
+    getGuardedLedger(active, context.user).getSnapshot(),
+    getEntitlementsForOrg(active.orgId),
+  ]);
+  const cutoff = retentionCutoff(entitlements.auditRetentionDays);
+  const events =
+    cutoff === null
+      ? snapshot.auditLog
+      : snapshot.auditLog.filter((event) => new Date(event.timestamp) >= cutoff);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-6 py-8">
@@ -57,7 +70,16 @@ export default async function WorkspaceActivityPage() {
           and from where.
         </p>
       </header>
-      <WorkspaceActivity events={snapshot.auditLog} orgName={active.name} />
+      <WorkspaceActivity
+        events={events}
+        orgName={active.name}
+        exportHref={
+          entitlements.auditExport
+            ? `/api/orgs/${active.orgId}/audit/export`
+            : null
+        }
+        retentionDays={entitlements.auditRetentionDays}
+      />
     </div>
   );
 }

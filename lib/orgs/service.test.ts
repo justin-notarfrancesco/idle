@@ -312,4 +312,84 @@ describe.skipIf(url === undefined)("organization service", () => {
     });
     expect(accepted).toMatchObject({ ok: true, value: { role: "admin" } });
   });
+
+  it("a seat limit counts members plus open invitations at invite time", async () => {
+    const owner = person("owner");
+    const orgId = await createOrganization(db, { name: "TwoSeats Co", owner });
+
+    // Seat 2 of 2: one member (the owner) + this pending invite.
+    const first = await createInvite(db, {
+      orgId,
+      email: person("viewer").email!,
+      role: "viewer",
+      actor: owner,
+      seatLimit: 2,
+    });
+    expect(first.ok).toBe(true);
+
+    const overflow = await createInvite(db, {
+      orgId,
+      email: person("viewer").email!,
+      role: "viewer",
+      actor: owner,
+      seatLimit: 2,
+    });
+    expect(overflow).toEqual({ ok: false, error: "seat_limit" });
+
+    // Unlimited (null) and absent limits never block.
+    const unlimited = await createInvite(db, {
+      orgId,
+      email: person("viewer").email!,
+      role: "viewer",
+      actor: owner,
+      seatLimit: null,
+    });
+    expect(unlimited.ok).toBe(true);
+  });
+
+  it("accepting is blocked only when members alone fill the seats", async () => {
+    const owner = person("owner");
+    const invitee = person("viewer");
+    const orgId = await createOrganization(db, { name: "FullHouse Co", owner });
+
+    const invite = await createInvite(db, {
+      orgId,
+      email: invitee.email!,
+      role: "viewer",
+      actor: owner,
+      seatLimit: 2,
+    });
+    if (!invite.ok) throw new Error("invite failed");
+
+    // Owner + pending invite = 2 of 2 seats; converting the offer is fine
+    // because only members count at accept time.
+    const accepted = await acceptInvite(db, {
+      inviteId: invite.value.id,
+      user: invitee,
+      getSeatLimit: async () => 2,
+    });
+    expect(accepted.ok).toBe(true);
+
+    // Now 2 members. A leftover offer (created before a downgrade, say)
+    // cannot be converted any more.
+    const late = await createInvite(db, {
+      orgId,
+      email: person("viewer").email!,
+      role: "viewer",
+      actor: owner,
+      seatLimit: null,
+    });
+    if (!late.ok) throw new Error("invite failed");
+    const lateInvitee = person("viewer");
+    const blocked = await acceptInvite(db, {
+      inviteId: late.value.id,
+      user: {
+        ...lateInvitee,
+        emails: [late.value.email],
+        email: late.value.email,
+      },
+      getSeatLimit: async () => 2,
+    });
+    expect(blocked).toEqual({ ok: false, error: "seat_limit" });
+  });
 });

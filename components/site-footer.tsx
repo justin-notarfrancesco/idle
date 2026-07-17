@@ -32,6 +32,13 @@ export function SiteFooter() {
           Join the waitlist
         </Link>
         {" · "}
+        <Link
+          href="/pricing"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Pricing
+        </Link>
+        {" · "}
         <a
           href={GITHUB_URL}
           className="underline underline-offset-4 hover:text-foreground"

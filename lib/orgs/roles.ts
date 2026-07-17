@@ -40,7 +40,9 @@ export type OrgPermission =
   /** Change member roles and remove members. */
   | "manage_members"
   /** Rename or delete the organization itself. */
-  | "manage_org";
+  | "manage_org"
+  /** Start checkout, open the billing portal, change the plan. */
+  | "manage_billing";
 
 const GRANTS: Record<OrgRole, readonly OrgPermission[]> = {
   owner: [
@@ -50,6 +52,7 @@ const GRANTS: Record<OrgRole, readonly OrgPermission[]> = {
     "invite_members",
     "manage_members",
     "manage_org",
+    "manage_billing",
   ],
   admin: ["view", "initiate_transfers", "approve_transfers", "invite_members"],
   viewer: ["view"],

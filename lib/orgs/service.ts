@@ -91,7 +91,8 @@ export type OrgServiceError =
   | "invite_not_pending"
   | "email_mismatch"
   | "member_not_found"
-  | "last_owner";
+  | "last_owner"
+  | "seat_limit";
 
 export type OrgResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -268,13 +269,38 @@ export interface CreateInviteInput {
   readonly email: string;
   readonly role: "admin" | "viewer";
   readonly actor: ActorIdentity;
+  /**
+   * The org's seat entitlement (members + open invitations), resolved by the
+   * caller from the billing plan; `null` means unlimited. Checked under the
+   * org row lock, so concurrent invites can't oversubscribe a plan.
+   */
+  readonly seatLimit?: number | null;
   readonly now?: Date;
+}
+
+/** Seats in use: members plus open invitations. Callers hold the org lock. */
+async function countSeatsInUse(tx: Tx, orgId: string): Promise<number> {
+  const members = await tx
+    .select({ userId: organizationMembers.userId })
+    .from(organizationMembers)
+    .where(eq(organizationMembers.orgId, orgId));
+  const pending = await tx
+    .select({ id: organizationInvites.id })
+    .from(organizationInvites)
+    .where(
+      and(
+        eq(organizationInvites.orgId, orgId),
+        eq(organizationInvites.status, "pending"),
+      ),
+    );
+  return members.length + pending.length;
 }
 
 /**
  * Record an invitation. Fails when the address already belongs to a member
- * (best-effort — member emails are denormalized) or already has a pending
- * offer. Email delivery is the caller's concern, layered on top.
+ * (best-effort — member emails are denormalized), already has a pending
+ * offer, or the plan's seats are spoken for. Email delivery is the caller's
+ * concern, layered on top.
  */
 export async function createInvite(
   db: Db,
@@ -284,6 +310,10 @@ export async function createInvite(
   const now = input.now ?? new Date();
   return db.transaction(async (tx) => {
     await lockOrganizationRow(tx, input.orgId);
+    const seatLimit = input.seatLimit ?? null;
+    if (seatLimit !== null && (await countSeatsInUse(tx, input.orgId)) >= seatLimit) {
+      return err("seat_limit");
+    }
     const [member] = await tx
       .select({ userId: organizationMembers.userId })
       .from(organizationMembers)
@@ -365,6 +395,13 @@ export interface RespondToInviteInput {
   readonly inviteId: string;
   /** The responding user — must hold the invited address. */
   readonly user: ActorIdentity & { readonly emails: readonly string[] };
+  /**
+   * Resolves the org's seat entitlement (`null` = unlimited) once the invite
+   * names its organization. Only *members* count here — the accepted invite
+   * stops being pending in the same transaction, so a full-but-not-over org
+   * can always convert an outstanding offer.
+   */
+  readonly getSeatLimit?: (orgId: string) => Promise<number | null>;
   readonly now?: Date;
 }
 
@@ -398,30 +435,36 @@ export async function acceptInvite(
     if (!emails.includes(row.email)) return err("email_mismatch");
 
     const invitedRole = row.role as OrgRole;
-    const [inserted] = await tx
-      .insert(organizationMembers)
-      .values({
+    const [existingMember] = await tx
+      .select({ role: organizationMembers.role })
+      .from(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.orgId, row.orgId),
+          eq(organizationMembers.userId, input.user.userId),
+        ),
+      );
+    if (existingMember === undefined && input.getSeatLimit !== undefined) {
+      const seatLimit = await input.getSeatLimit(row.orgId);
+      if (seatLimit !== null) {
+        const members = await tx
+          .select({ userId: organizationMembers.userId })
+          .from(organizationMembers)
+          .where(eq(organizationMembers.orgId, row.orgId));
+        if (members.length >= seatLimit) return err("seat_limit");
+      }
+    }
+    if (existingMember === undefined) {
+      await tx.insert(organizationMembers).values({
         orgId: row.orgId,
         userId: input.user.userId,
         role: invitedRole,
         email: input.user.email?.toLowerCase() ?? row.email,
         name: input.user.name,
         createdAt: now,
-      })
-      .onConflictDoNothing()
-      .returning({ role: organizationMembers.role });
-    const role =
-      inserted?.role ??
-      (await tx
-        .select({ role: organizationMembers.role })
-        .from(organizationMembers)
-        .where(
-          and(
-            eq(organizationMembers.orgId, row.orgId),
-            eq(organizationMembers.userId, input.user.userId),
-          ),
-        )
-        .then(([m]) => m.role));
+      });
+    }
+    const role = existingMember?.role ?? invitedRole;
 
     await tx
       .update(organizationInvites)

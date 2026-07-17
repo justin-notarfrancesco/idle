@@ -3,16 +3,21 @@
 /**
  * The workspace's audit log: who did what, when, from where. This is the raw
  * append-only record from Postgres (immutability enforced by database
- * triggers), rendered newest-first with the same filter-and-export manners
- * as the demo's activity view — the CSV is exactly what the filters show.
+ * triggers), rendered newest-first with the same filter manners as the
+ * demo's activity view.
+ *
+ * The CSV download goes through the export endpoint (carrying the current
+ * filters), where the plan's export entitlement is enforced server-side —
+ * this component only mirrors that verdict as an enabled or disabled button.
  */
 
+import Link from "next/link";
 import { DownloadIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { KIND_LABEL } from "@/components/ledger-table";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { auditLogCsv } from "@/lib/analysis";
+import { cn } from "@/lib/utils";
 import type { AuditEvent, AuditKind } from "@/lib/ledger";
 
 const CONTROL_CLASS =
@@ -33,10 +38,16 @@ function formatInstant(iso: string): string {
 export function WorkspaceActivity({
   events,
   orgName,
+  exportHref,
+  retentionDays,
 }: {
-  /** The full audit log, oldest-first as stored. */
+  /** The audit log within the plan's retention window, oldest-first. */
   events: readonly AuditEvent[];
   orgName: string;
+  /** The CSV export endpoint, or null when the plan doesn't include it. */
+  exportHref: string | null;
+  /** Days of visible history, or null for unlimited. */
+  retentionDays: number | null;
 }) {
   const [kind, setKind] = useState<AuditKind | "">("");
   const [actor, setActor] = useState("");
@@ -58,19 +69,15 @@ export function WorkspaceActivity({
     );
   }, [events, kind, actor]);
 
-  function exportCsv(): void {
-    // Export in stored (ascending seq) order — a compliance file reads forward.
-    const ascending = [...filtered].reverse();
-    const blob = new Blob([auditLogCsv(ascending)], {
-      type: "text/csv;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `idle-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
+  // The server generates the CSV; the current filters ride along as params.
+  const exportUrl = useMemo(() => {
+    if (exportHref === null) return null;
+    const params = new URLSearchParams();
+    if (kind !== "") params.set("kind", kind);
+    if (actor !== "") params.set("actor", actor);
+    const query = params.toString();
+    return query === "" ? exportHref : `${exportHref}?${query}`;
+  }, [exportHref, kind, actor]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -112,16 +119,30 @@ export function WorkspaceActivity({
             ? `${events.length} events`
             : `${filtered.length} of ${events.length} events`}
         </span>
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto"
-          onClick={exportCsv}
-          disabled={filtered.length === 0}
-          data-testid="audit-export-csv"
-        >
-          <DownloadIcon data-icon="inline-start" /> Export CSV
-        </Button>
+        {exportUrl !== null ? (
+          <a
+            href={exportUrl}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "ml-auto",
+              filtered.length === 0 && "pointer-events-none opacity-50",
+            )}
+            aria-disabled={filtered.length === 0}
+            data-testid="audit-export-csv"
+          >
+            <DownloadIcon data-icon="inline-start" /> Export CSV
+          </a>
+        ) : (
+          <span className="ml-auto text-xs text-muted-foreground">
+            CSV export is part of{" "}
+            <Link
+              href="/pricing"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              Growth
+            </Link>
+          </span>
+        )}
       </div>
 
       <Card className="gap-0 overflow-hidden py-0">
@@ -176,6 +197,20 @@ export function WorkspaceActivity({
       <p className="text-xs text-muted-foreground">
         This log is append-only — events are written once and can never be
         edited or deleted, enforced by the database itself.
+        {retentionDays !== null && (
+          <>
+            {" "}
+            The Starter plan shows the most recent {retentionDays} days;
+            nothing is deleted, and{" "}
+            <Link
+              href="/pricing"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              Growth
+            </Link>{" "}
+            unlocks the full history.
+          </>
+        )}
       </p>
     </div>
   );
