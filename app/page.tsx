@@ -5,6 +5,7 @@ import { ArrowRightIcon, BookOpenIcon } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
 import { LogoMark } from "@/components/logo";
 import { GITHUB_URL, SiteFooter, WAITLIST_URL } from "@/components/site-footer";
+import { TrackedLink } from "@/components/track-link";
 import { YourNumber } from "@/components/your-number";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,15 +72,18 @@ export default async function LandingPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Link
+            <TrackedLink
               href="/dashboard"
+              event="demo_opened"
               data-testid="open-demo"
               className={buttonVariants({ size: "lg" })}
             >
               Try the live demo <ArrowRightIcon data-icon="inline-end" />
-            </Link>
-            <Link
+            </TrackedLink>
+            <TrackedLink
               href={WAITLIST_URL}
+              event="waitlist_cta_clicked"
+              eventLocation="landing"
               data-testid="join-waitlist"
               // Raw buttonVariants skips the Button component's cn(); without
               // tailwind-merge the base border-transparent beats the outline
@@ -87,7 +91,7 @@ export default async function LandingPage() {
               className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
             >
               Join the waitlist
-            </Link>
+            </TrackedLink>
             <a
               href={`${GITHUB_URL}#readme`}
               className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"

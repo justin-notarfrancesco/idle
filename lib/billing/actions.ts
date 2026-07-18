@@ -14,6 +14,11 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/lib/db";
+import {
+  checkRateLimit,
+  logEvent,
+  rateLimitMessage,
+} from "@/lib/observability";
 import { can } from "@/lib/orgs/roles";
 import { requireIdentity } from "@/lib/orgs/server";
 import { getMembership } from "@/lib/orgs/service";
@@ -36,7 +41,11 @@ async function requestOrigin(): Promise<string> {
   return `${proto}://${host}`;
 }
 
-/** Resolve the caller iff they may manage this org's billing. */
+/**
+ * Resolve the caller iff they may manage this org's billing and haven't
+ * exhausted the session budget — both actions mint Stripe sessions, so a
+ * runaway client would otherwise be minting them by the thousand.
+ */
 async function requireBillingManager(
   orgId: string,
 ): Promise<
@@ -48,6 +57,10 @@ async function requireBillingManager(
   const membership = await getMembership(getDb(), orgId, user.userId);
   if (membership === null || !can(membership.role, "manage_billing")) {
     return { ok: false, state: err("Only owners can manage billing.") };
+  }
+  const limit = await checkRateLimit("billing_session", user.userId);
+  if (!limit.ok) {
+    return { ok: false, state: err(rateLimitMessage(limit.retryAfterSeconds)) };
   }
   return { ok: true, user };
 }
@@ -117,7 +130,7 @@ export async function startGrowthCheckoutAction(
     }
     checkoutUrl = session.url;
   } catch (error) {
-    console.error("Stripe checkout session failed", error);
+    logEvent("error", "stripe_checkout_session_failed", { error });
     return err("Couldn't reach Stripe. Nothing was charged — try again.");
   }
   redirect(checkoutUrl);
@@ -152,7 +165,7 @@ export async function openBillingPortalAction(
     });
     portalUrl = session.url;
   } catch (error) {
-    console.error("Stripe portal session failed", error);
+    logEvent("error", "stripe_portal_session_failed", { error });
     return err("Couldn't reach Stripe — try again.");
   }
   redirect(portalUrl);

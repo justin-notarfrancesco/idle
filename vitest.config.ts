@@ -22,6 +22,7 @@ export default defineConfig({
         "lib/orgs/**/*.ts",
         "lib/billing/**/*.ts",
         "lib/bank/**/*.ts",
+        "lib/observability/**/*.ts",
       ],
       // lib/rates/index.ts is the "use cache" wrapper — it only runs inside
       // the Next.js runtime, so it is exercised by e2e, not unit tests.
@@ -54,6 +55,10 @@ export default defineConfig({
         "lib/bank/actions.ts",
         "lib/bank/service.ts",
         "lib/bank/index.ts",
+        // The Upstash limiter factory talks to a real Redis — deployment
+        // exercises it; the decision logic it feeds is fully covered.
+        "lib/observability/redis.ts",
+        "lib/observability/index.ts",
       ],
       thresholds: {
         "lib/money/**/*.ts": {
@@ -96,6 +101,14 @@ export default defineConfig({
         // Token crypto, the balance reconstruction, and the revocation
         // rules are the load-bearing parts of the bank layer.
         "lib/bank/**/*.ts": {
+          statements: 95,
+          branches: 90,
+          functions: 85,
+          lines: 95,
+        },
+        // The scrubber is the PII promise and the limiter verdict is the
+        // abuse brake — both are pure and hold the ledger's bar.
+        "lib/observability/**/*.ts": {
           statements: 95,
           branches: 90,
           functions: 85,

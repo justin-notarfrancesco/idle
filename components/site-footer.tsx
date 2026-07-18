@@ -7,6 +7,7 @@
  */
 
 import Link from "next/link";
+import { TrackedLink } from "@/components/track-link";
 
 export const GITHUB_URL = "https://github.com/justin-notarfrancesco/idle";
 
@@ -26,12 +27,14 @@ export function SiteFooter() {
         interactive demo — a sample ledger priced from live public rate data.
         Nothing here moves real money, and nothing here is investment advice.
         Not affiliated with or endorsed by any institution mentioned.{" "}
-        <Link
+        <TrackedLink
           href={WAITLIST_URL}
+          event="waitlist_cta_clicked"
+          eventLocation="footer"
           className="underline underline-offset-4 hover:text-foreground"
         >
           Join the waitlist
-        </Link>
+        </TrackedLink>
         {" · "}
         <Link
           href="/pricing"

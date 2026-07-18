@@ -21,6 +21,7 @@
 import { PlusIcon, ZapIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { trackFunnelEvent } from "@/components/analytics";
 import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { MoneyText } from "@/components/money-text";
 import { personaByEmail, usePersona } from "@/components/personas";
@@ -247,6 +248,9 @@ export function TransfersView({ rates }: { rates: SeedRates }) {
         now: instant,
       });
       if (!approved.ok) return approved;
+      // Completing the maker-checker loop is the demo's second engagement
+      // signal (no ids or amounts — just that it happened).
+      trackFunnelEvent("demo_transfer_approved");
       // Approval immediately hands off to the payment rail — one user action,
       // two machine transitions, both audited.
       return store.advanceTransfer(id, "initiate", {

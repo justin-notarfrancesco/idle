@@ -136,3 +136,86 @@ same behavior (`pnpm test:e2e`, 25 tests).
 - [x] "What's real vs simulated" explainer reachable from the demo badge
 - [x] `pnpm typecheck`, `pnpm lint`, `pnpm test` (335 unit tests),
       `pnpm test:e2e` (25 e2e tests) all green
+
+---
+
+# Hardening pass — auth, billing, bank, observability (2026-07-18)
+
+The surfaces Prompts 2–8 added, plus the Prompt 10 hardening layer. Run
+against the production build with real Clerk/Stripe/Plaid-sandbox/Upstash
+keys where noted; items marked with a spec name are asserted on every CI
+run (`pnpm test:e2e`, now 38 tests). Unchecked boxes need an environment
+with the corresponding keys — re-run this section when they're configured.
+
+## Accounts & auth (Clerk)
+
+- [x] Landing offers sign-in/sign-up doors without gating the demo
+      (`auth.spec`)
+- [x] `/sign-in` renders the branded auth screen (`auth.spec`)
+- [x] `/dashboard` (demo) stays public signed-out; `/app` redirects to
+      sign-in (`auth.spec`)
+- [ ] Sign up → land in `/app` → create an organization → org appears in
+      the switcher and as audit event zero
+- [ ] Waitlist mode on (Clerk dashboard): sign-up gated, but demo, landing,
+      `/share`, and `/waitlist` all reachable signed-out
+- [ ] Session revoked in the Clerk dashboard → next `/app` request
+      redirects to sign-in
+
+## Organizations, roles, billing (Stripe)
+
+- [ ] Invite a teammate (viewer) → invite email or in-app pending invite →
+      accept with the invited address only; viewer cannot initiate
+      transfers or manage billing/bank connections
+- [ ] Starter org at 2 seats: third invite refused with the upgrade
+      sentence; Growth org invites freely
+- [x] Pricing page separates live features from coming soon (`pricing.spec`)
+- [ ] Growth checkout (test card) → signed webhook lands → plan flips, one
+      `org` audit event, entitlements (export, retention, seats) follow
+- [ ] Customer portal cancel → webhook lands → org back on Starter
+- [ ] Webhook with a bad signature → 400, no state change
+
+## Bank connections (Plaid sandbox)
+
+- [ ] Connect via Link (sandbox creds) → institution + masked accounts
+      listed, "Sandbox" badge visible, first sync lands balances
+- [ ] Yield-lost counter and ladder planner compute against real balances;
+      planner is planning-only (no execute path) and says so
+- [ ] Refresh re-pulls balances/transactions; viewer can refresh but not
+      connect/disconnect
+- [ ] Disconnect → Plaid `/item/remove` called, ciphertext wiped, history
+      retained and labeled revoked
+- [ ] `USER_PERMISSION_REVOKED` webhook → connection marked revoked,
+      token wiped, without user action
+- [ ] Grep the deploy's logs after a failed Plaid call: `error_code` only —
+      no token, no request body, no email
+
+## Hardening & observability
+
+- [x] Security headers on every route: CSP (self + Clerk/Plaid/Turnstile),
+      HSTS, nosniff, `frame-ancestors 'none'`/`X-Frame-Options: DENY`,
+      deny-all Permissions-Policy, no `x-powered-by`
+      (`security-headers.spec`)
+- [x] The full e2e suite passes with the CSP enforced — no violation on
+      any exercised surface (`security-headers.spec` + whole suite)
+- [x] Rate limiting fails open without Redis: all suites green with no
+      `UPSTASH_*`/`KV_*` env, one `rate_limit_disabled` log line at boot
+      (unit-tested; `rate-limit.test.ts`)
+- [ ] With Upstash provisioned: hammer a mutating action past its budget →
+      typed "Too many requests" sentence with a retry time, no 500; webhook
+      floods answer 429 with `retry-after`
+- [x] Structured logs: every server log line is one JSON object; scrubber
+      redacts emails, JWTs, Stripe/Plaid tokens, connection strings, and
+      digit runs (unit-tested; `scrub.test.ts`, `logger.test.ts`)
+- [ ] Force a server error in production → `request_error` event in Vercel
+      Observability with route template, no cookies/headers/PII
+- [x] Dependency audit gate in CI (`pnpm audit --prod --audit-level high`)
+      — green as of 2026-07-18 (one moderate advisory, below threshold)
+- [ ] Uptime workflow green on schedule; flip `UPTIME_BASE_URL` to a bogus
+      host once to see the failure email arrive
+- [x] Analytics is cookieless; tracked URLs carry no query strings; funnel
+      events (`demo_opened`, `waitlist_cta_clicked`, `demo_ladder_built`,
+      `demo_transfer_approved`) carry no user input, ids, or amounts
+      (by construction — `components/analytics.tsx` is the closed event set)
+- [ ] After a week of traffic: waitlist conversion (CTA click → `/waitlist`
+      view → Clerk signup count) and demo engagement readable in Vercel
+      Analytics — the docs/pitch.md traction numbers

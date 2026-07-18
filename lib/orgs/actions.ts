@@ -19,6 +19,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { canCreateAnotherOrg, entitlementsFor } from "@/lib/billing/plans";
 import { getOrgPlan, listOwnedOrgPlans } from "@/lib/billing/service";
 import { getDb } from "@/lib/db";
+import { checkRateLimit, rateLimitMessage } from "@/lib/observability";
 import { can, isInvitableRole, isOrgRole, type OrgRole } from "./roles";
 import {
   acceptInvite,
@@ -66,6 +67,19 @@ function fail(message: string): { ok: false; message: string } {
   return { ok: false, message };
 }
 
+/**
+ * Spend against the caller's rate budget (ADR-14): the exhausted-budget
+ * sentence, or null to proceed. Invitations draw on their own hourly rule
+ * because each one can send an email.
+ */
+async function overLimit(
+  userId: string,
+  rule: "org_write" | "org_invite" = "org_write",
+): Promise<string | null> {
+  const limit = await checkRateLimit(rule, userId);
+  return limit.ok ? null : rateLimitMessage(limit.retryAfterSeconds);
+}
+
 /** Re-render every workspace surface (switcher, members, activity). */
 function revalidateWorkspace(): void {
   revalidatePath("/app", "layout");
@@ -91,6 +105,8 @@ export async function createOrgAction(
 ): Promise<CreateOrgFormState> {
   const user = await requireIdentity();
   if (user === null) return { status: "error", message: "Sign in first." };
+  const limited = await overLimit(user.userId);
+  if (limited !== null) return { status: "error", message: limited };
   const name = String(formData.get("name") ?? "").trim();
   if (name.length < 2 || name.length > 64) {
     return {
@@ -117,6 +133,8 @@ export async function createOrgAction(
 export async function switchOrgAction(orgId: string): Promise<ActionResult> {
   const user = await requireIdentity();
   if (user === null) return fail("Sign in first.");
+  const limited = await overLimit(user.userId);
+  if (limited !== null) return fail(limited);
   const membership = await getMembership(getDb(), orgId, user.userId);
   if (membership === null) return fail("You're not a member of that organization.");
   await setActiveOrgCookie(orgId);
@@ -144,6 +162,8 @@ export async function inviteMemberAction(
   if (membership === null || !can(membership.role, "invite_members")) {
     return { status: "error", message: "Only owners and admins can invite." };
   }
+  const limited = await overLimit(user.userId, "org_invite");
+  if (limited !== null) return { status: "error", message: limited };
   if (!EMAIL_SHAPE.test(email) || email.length > 254) {
     return { status: "error", message: "That doesn't look like an email address." };
   }
@@ -205,6 +225,8 @@ export async function revokeInviteAction(
 ): Promise<ActionResult> {
   const user = await requireIdentity();
   if (user === null) return fail("Sign in first.");
+  const limited = await overLimit(user.userId);
+  if (limited !== null) return fail(limited);
   const membership = await getMembership(getDb(), orgId, user.userId);
   if (membership === null || !can(membership.role, "invite_members")) {
     return fail("Only owners and admins can revoke invitations.");
@@ -218,6 +240,8 @@ export async function revokeInviteAction(
 export async function acceptInviteAction(inviteId: string): Promise<ActionResult> {
   const user = await requireIdentity();
   if (user === null) return fail("Sign in first.");
+  const limited = await overLimit(user.userId);
+  if (limited !== null) return fail(limited);
   const result = await acceptInvite(getDb(), {
     inviteId,
     user,
@@ -233,6 +257,8 @@ export async function acceptInviteAction(inviteId: string): Promise<ActionResult
 export async function declineInviteAction(inviteId: string): Promise<ActionResult> {
   const user = await requireIdentity();
   if (user === null) return fail("Sign in first.");
+  const limited = await overLimit(user.userId);
+  if (limited !== null) return fail(limited);
   const result = await declineInvite(getDb(), { inviteId, user });
   if (!result.ok) return fail(SERVICE_ERROR_MESSAGE[result.error]);
   revalidateWorkspace();
@@ -249,6 +275,8 @@ export async function updateMemberRoleAction(
 ): Promise<ActionResult> {
   const user = await requireIdentity();
   if (user === null) return fail("Sign in first.");
+  const limited = await overLimit(user.userId);
+  if (limited !== null) return fail(limited);
   const membership = await getMembership(getDb(), orgId, user.userId);
   if (membership === null || !can(membership.role, "manage_members")) {
     return fail("Only owners can change roles.");
@@ -271,6 +299,8 @@ export async function removeMemberAction(
 ): Promise<ActionResult> {
   const user = await requireIdentity();
   if (user === null) return fail("Sign in first.");
+  const limited = await overLimit(user.userId);
+  if (limited !== null) return fail(limited);
   const membership = await getMembership(getDb(), orgId, user.userId);
   const removingSelf = targetUserId === user.userId;
   if (

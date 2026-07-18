@@ -10,6 +10,8 @@ import {
 } from "@/lib/billing/stripe";
 import { subscriptionOrgId, subscriptionUpdateFor } from "@/lib/billing/webhook";
 import { getDb } from "@/lib/db";
+import { checkRateLimit, logEvent } from "@/lib/observability";
+import { clientIp } from "@/lib/orgs/source";
 
 /**
  * Stripe webhook — the only writer of subscription state. Every request is
@@ -25,6 +27,19 @@ import { getDb } from "@/lib/db";
 export async function POST(request: Request): Promise<Response> {
   if (!isBillingConfigured()) {
     return new Response("billing is not configured", { status: 503 });
+  }
+  // Per-IP flood brake, checked before any signature work. Generous enough
+  // that Stripe's retry-with-backoff never trips it (and a 429 asks Stripe
+  // to retry anyway).
+  const limit = await checkRateLimit(
+    "webhook",
+    clientIp(request.headers.get("x-forwarded-for")) ?? "unknown",
+  );
+  if (!limit.ok) {
+    return new Response("rate limited", {
+      status: 429,
+      headers: { "retry-after": String(limit.retryAfterSeconds) },
+    });
   }
   const signature = request.headers.get("stripe-signature");
   if (signature === null) {
@@ -86,9 +101,9 @@ async function apply(
   subscription: Stripe.Subscription,
 ): Promise<void> {
   if (orgId === null) {
-    console.warn(
-      `Stripe subscription ${subscription.id} has no resolvable organization — skipped`,
-    );
+    logEvent("warn", "stripe_webhook_orphaned", {
+      subscriptionId: subscription.id,
+    });
     return;
   }
   try {
@@ -99,9 +114,10 @@ async function apply(
   } catch (error) {
     // An org id we can't apply (deleted org, test-mode leftovers) is logged
     // and acknowledged — retrying won't make it applicable.
-    console.error(
-      `Failed to apply Stripe subscription ${subscription.id} to organization ${orgId}`,
+    logEvent("error", "stripe_webhook_apply_failed", {
+      subscriptionId: subscription.id,
+      orgId,
       error,
-    );
+    });
   }
 }

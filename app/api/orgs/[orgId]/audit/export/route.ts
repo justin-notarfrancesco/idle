@@ -4,6 +4,7 @@ import { entitlementsFor, retentionCutoff } from "@/lib/billing/plans";
 import { getOrgPlan } from "@/lib/billing/service";
 import { getDb } from "@/lib/db";
 import { getLedgerForOrg } from "@/lib/ledger/server";
+import { checkRateLimit, rateLimitMessage } from "@/lib/observability";
 import { can } from "@/lib/orgs/roles";
 import { getMembership } from "@/lib/orgs/service";
 
@@ -31,6 +32,18 @@ export async function GET(
   const membership = await getMembership(getDb(), orgId, userId);
   if (membership === null || !can(membership.role, "view")) {
     return Response.json({ error: "Not found." }, { status: 404 });
+  }
+  // Read-only but unbounded-cost (walks the whole audit log) — per-user
+  // budget, like the mutating routes (ADR-14).
+  const limit = await checkRateLimit("audit_export", userId);
+  if (!limit.ok) {
+    return Response.json(
+      { error: rateLimitMessage(limit.retryAfterSeconds) },
+      {
+        status: 429,
+        headers: { "retry-after": String(limit.retryAfterSeconds) },
+      },
+    );
   }
   const entitlements = entitlementsFor(await getOrgPlan(getDb(), orgId));
   if (!entitlements.auditExport) {

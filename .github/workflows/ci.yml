@@ -23,6 +23,19 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      # Audits the lockfile against the advisory database — no install
+      # needed. Production dependencies only: a dev-tool advisory shouldn't
+      # block a deploy, and `high` keeps the signal actionable.
+      - run: pnpm audit --prod --audit-level high
+
   ledger-db:
     name: Ledger integration tests (Neon branch per PR)
     runs-on: ubuntu-latest
