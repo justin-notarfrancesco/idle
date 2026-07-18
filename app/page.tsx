@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRightIcon, BookOpenIcon } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
 import { LogoMark } from "@/components/logo";
-import { GITHUB_URL, SiteFooter, WAITLIST_URL } from "@/components/site-footer";
+import { DOCS_URL, SiteFooter, WAITLIST_URL } from "@/components/site-footer";
 import { YourNumber } from "@/components/your-number";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -88,12 +88,12 @@ export default async function LandingPage() {
             >
               Join the waitlist
             </Link>
-            <a
-              href={`${GITHUB_URL}#readme`}
+            <Link
+              href={DOCS_URL}
               className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               <BookOpenIcon className="size-4" /> Read how it&apos;s built
-            </a>
+            </Link>
           </div>
 
           <Card size="sm">

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalShell title="Terms of Service" updated="2026-07-17">
+    <LegalShell title="Terms of Service" updated="2026-07-18">
       <LegalSection title="1. Who we are, and what these terms cover">
         <p>
           These terms govern your use of Idle — the website, the interactive
@@ -141,11 +141,12 @@ export default function TermsPage() {
 
       <LegalSection title="8. Intellectual property">
         <p>
-          Idle&apos;s source code is published under the MIT license on{" "}
-          <a href="https://github.com/justin-notarfrancesco/idle">GitHub</a>
-          ; that license governs the code. These terms govern the hosted
-          Service. The Idle name and branding are ours; the MIT license on
-          the code is not a license to pass your deployment off as Idle.
+          Idle&apos;s source code, name, and branding are ours. These terms
+          grant you access to the hosted Service, not a license to the code.
+          The repository is no longer publicly published; copies of the code
+          obtained while it was published under the MIT license remain
+          governed by that license, which was never a license to pass a
+          deployment off as Idle.
         </p>
       </LegalSection>
 

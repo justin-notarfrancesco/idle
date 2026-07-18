@@ -27,13 +27,13 @@ export function DraftNotice() {
         <b className="text-foreground">Draft — for review by counsel.</b> This
         document was prepared without a lawyer, is not legal advice, and is
         published for transparency while Idle is pre-launch. The guardrails it
-        reflects live in{" "}
-        <a
-          href="https://github.com/justin-notarfrancesco/idle/blob/main/docs/compliance.md"
+        reflects are summarized in the{" "}
+        <Link
+          href="/docs#compliance"
           className="underline underline-offset-4 hover:text-foreground"
         >
-          docs/compliance.md
-        </a>
+          docs
+        </Link>
         .
       </p>
     </aside>

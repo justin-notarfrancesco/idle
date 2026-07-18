@@ -46,7 +46,7 @@ function StatusRow({
 
 export default function DisclosuresPage() {
   return (
-    <LegalShell title="Product status & disclosures" updated="2026-07-17">
+    <LegalShell title="Product status & disclosures" updated="2026-07-18">
       <LegalSection title="What Idle is today">
         <p>
           Idle is <b className="text-foreground">software</b>: treasury
@@ -58,11 +58,9 @@ export default function DisclosuresPage() {
           </b>
           . Today, Idle does not hold, move, or invest real money or
           securities for anyone. This page is kept in lockstep with the
-          product; the engineering-facing version is{" "}
-          <a href="https://github.com/justin-notarfrancesco/idle/blob/main/docs/compliance.md">
-            docs/compliance.md
-          </a>
-          .
+          product; the engineering-facing version is a compliance document
+          in the source repository (docs/compliance.md), summarized in the{" "}
+          <Link href="/docs#compliance">docs</Link>.
         </p>
       </LegalSection>
 
@@ -162,11 +160,10 @@ export default function DisclosuresPage() {
           codebase (the <Link href="/pricing">pricing page</Link> marks each
           one <i>live</i> or <i>coming soon</i>), and
           &ldquo;simulated&rdquo; labels come off only in the release that
-          ships the real thing. The source is{" "}
-          <a href="https://github.com/justin-notarfrancesco/idle">
-            MIT-licensed on GitHub
-          </a>
-          , so every claim on this page is checkable. Questions:{" "}
+          ships the real thing. How each claim maps to the product is laid
+          out in the <Link href="/docs">docs</Link>, and customers or
+          investors doing diligence can request access to the source
+          repository, where every claim on this page is checkable. Questions:{" "}
           <a href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</a>. See also the{" "}
           <Link href="/legal/terms">Terms of Service</Link> and{" "}
           <Link href="/legal/privacy">Privacy Policy</Link>.

@@ -14,7 +14,7 @@ test("landing page tells the whole story on one screen", async ({ page }) => {
   await expect(page.getByTestId("join-waitlist")).toHaveAttribute("href", "/waitlist");
   await expect(page.getByRole("link", { name: /Read how it's built/ })).toHaveAttribute(
     "href",
-    /github\.com/,
+    "/docs",
   );
 
   // The yield-lost widget runs the live math right on the landing page.
