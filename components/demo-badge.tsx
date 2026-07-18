@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { GITHUB_URL, WAITLIST_URL } from "@/components/site-footer";
+import { DOCS_URL, WAITLIST_URL } from "@/components/site-footer";
 import { useDemoNow } from "@/components/use-demo-clock";
 import {
   selectClockSchedule,
@@ -135,13 +135,13 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               Idle is not affiliated with, or endorsed by, any institution
               mentioned — including the Federal Reserve Bank of
               St.&nbsp;Louis (FRED) and the U.S. Treasury, whose public data it
-              consumes. The source is{" "}
-              <a
-                href={GITHUB_URL}
+              consumes. Read how it&apos;s built in the{" "}
+              <Link
+                href={DOCS_URL}
                 className="underline underline-offset-4 hover:text-foreground"
               >
-                MIT-licensed on GitHub
-              </a>
+                docs
+              </Link>
               .
             </p>
           </section>

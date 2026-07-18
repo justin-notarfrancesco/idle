@@ -8,7 +8,9 @@
 
 import Link from "next/link";
 
-export const GITHUB_URL = "https://github.com/justin-notarfrancesco/idle";
+// The public "how it's built" reference. The source repository is private,
+// so every surface that used to link the GitHub README points here instead.
+export const DOCS_URL = "/docs";
 
 // Every "join the waitlist" CTA routes here so there is one place to swap.
 // Clerk owns the list: /waitlist renders <Waitlist> and, with waitlist mode
@@ -41,6 +43,20 @@ export function SiteFooter() {
         </Link>
         {" · "}
         <Link
+          href="/about"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          About
+        </Link>
+        {" · "}
+        <Link
+          href={DOCS_URL}
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Docs
+        </Link>
+        {" · "}
+        <Link
           href="/disclosures"
           data-testid="footer-disclosures"
           className="underline underline-offset-4 hover:text-foreground"
@@ -61,13 +77,6 @@ export function SiteFooter() {
         >
           Privacy
         </Link>
-        {" · "}
-        <a
-          href={GITHUB_URL}
-          className="underline underline-offset-4 hover:text-foreground"
-        >
-          MIT-licensed source
-        </a>
         .
       </p>
     </footer>
