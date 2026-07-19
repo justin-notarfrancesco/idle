@@ -32,17 +32,19 @@ export function OrgSwitcher({
   activeOrgId: string;
 }) {
   const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   return (
-    <>
+    <div className="relative">
       <CompanySwitcherMenu
         companies={orgs}
         activeId={activeOrgId}
         onSelect={(orgId) => {
           if (orgId === activeOrgId) return;
           startTransition(async () => {
-            await switchOrgAction(orgId);
+            const result = await switchOrgAction(orgId);
+            setError(result.ok ? null : result.message);
           });
         }}
         footer={
@@ -55,6 +57,16 @@ export function OrgSwitcher({
           </DropdownMenuItem>
         }
       />
+      {error !== null && (
+        <p
+          role="alert"
+          data-testid="org-switch-error"
+          onClick={() => setError(null)}
+          className="absolute left-0 top-full z-50 mt-1.5 w-64 rounded-md border bg-popover px-3 py-2 text-[13px] text-negative shadow-md"
+        >
+          {error}
+        </p>
+      )}
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -67,6 +79,6 @@ export function OrgSwitcher({
           <CreateOrgForm onCreated={() => setCreating(false)} />
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }

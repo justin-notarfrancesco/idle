@@ -1,8 +1,9 @@
 # Uptime check on the two public doors: the landing page and the Meridian
 # demo. Every 15 minutes (GitHub's floor; delivery can lag a few more), each
 # URL must answer 200 with its content marker — a 200 serving an error shell
-# counts as down. A failed run notifies via GitHub's workflow-failure email;
-# re-runs green once the site is back.
+# counts as down. A failed run opens (or comments on) a single `uptime` issue;
+# the next green run closes it, so one outage is one issue however many
+# probes it spans.
 #
 # Override the target with a repository variable `UPTIME_BASE_URL` (e.g. when
 # the production domain moves off *.vercel.app).
@@ -12,6 +13,10 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
 
 jobs:
   probe:
@@ -48,3 +53,43 @@ jobs:
           probe "/dashboard" "Meridian"
           probe "/waitlist" "waitlist"
           exit "$failures"
+
+      # One open `uptime` issue is the alert channel: created on the first
+      # failed run, commented on while the outage lasts, closed by the next
+      # green run. GitHub then emails/notifies through normal issue
+      # subscriptions — no external service to configure.
+      - name: File or update the downtime issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -u
+          gh label create uptime --force \
+            --color D93F0B --description "Production uptime probe failure"
+          open_issue=$(gh issue list --label uptime --state open \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$open_issue" ]; then
+            gh issue comment "$open_issue" \
+              --body "Still down as of this probe: ${RUN_URL}"
+          else
+            gh issue create --label uptime \
+              --title "Uptime probe failing" \
+              --body "$(printf 'An uptime probe against production failed. See the run log for which URL and why:\n\n%s\n\nThis issue is closed automatically by the next green probe.' "$RUN_URL")"
+          fi
+
+      - name: Close the downtime issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -u
+          open_issue=$(gh issue list --label uptime --state open \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$open_issue" ]; then
+            gh issue close "$open_issue" \
+              --comment "Probes are green again: ${RUN_URL}"
+          fi

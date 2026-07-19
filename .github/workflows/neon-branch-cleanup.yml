@@ -1,6 +1,11 @@
-# Delete the per-PR Neon database branch (created by ci.yml's ledger-db job)
-# when the PR closes, so abandoned PRs don't accumulate branches against the
-# project's branch quota.
+# Delete the PR's Neon database branches when it closes, so merged and
+# abandoned PRs don't accumulate branches against the project's quota (the
+# free plan's is 10, and hitting it 422s ci.yml's branch creation — which is
+# exactly what happened on PR #13):
+#
+#   - ci/pr-N — created by ci.yml's ledger-db job
+#   - preview/<git branch> — created by the Neon-Vercel integration for
+#     preview deploys; nothing else deletes it after merge
 name: Neon branch cleanup
 
 on:
@@ -30,3 +35,13 @@ jobs:
           project_id: ${{ secrets.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
           branch: ci/pr-${{ github.event.number }}
+      # Tolerated failure: the preview branch only exists if a preview
+      # deploy ran, and the integration may someday clean up after itself.
+      - name: Delete the preview deploy's Neon branch
+        if: steps.neon.outputs.available == 'true'
+        continue-on-error: true
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ secrets.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: preview/${{ github.event.pull_request.head.ref }}

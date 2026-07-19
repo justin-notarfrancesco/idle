@@ -50,13 +50,23 @@ export interface BankItemView {
   readonly accounts: readonly BankAccountView[];
 }
 
+// Pinned to ET like every other stamp in the app — without a timeZone the
+// server renders UTC and the browser the visitor's zone, so the SSR'd text
+// wouldn't match. Date and time joined by hand — ICU's date-time glue varies
+// between server and browser (see the note in as-of.tsx).
 function asOfLabel(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+  const instant = new Date(iso);
+  const date = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
     month: "short",
     day: "numeric",
+  }).format(instant);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(iso));
+  }).format(instant);
+  return `${date}, ${time} ET`;
 }
 
 export function BankConnectionsCard({
