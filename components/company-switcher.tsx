@@ -11,7 +11,9 @@
  *   feeds this same menu the user's real organizations.
  */
 
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
+import { useAuth } from "@clerk/nextjs";
+import { ArrowLeftIcon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
+import Link from "next/link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +33,11 @@ export function CompanyMark({
 }) {
   return (
     <span
-      className={`flex size-5 shrink-0 items-center justify-center rounded bg-primary text-[10px] font-semibold text-primary-foreground ${className ?? ""}`}
+      // The `!` on the letter color: highlighted dropdown items force
+      // `**:text-accent-foreground` onto every descendant, and in both themes
+      // accent-foreground is within a hair of this mark's bg-primary — the
+      // letter would paint itself into its own square on hover.
+      className={`flex size-5 shrink-0 items-center justify-center rounded bg-primary text-[10px] font-semibold text-primary-foreground! ${className ?? ""}`}
       aria-hidden="true"
     >
       {(name.trim()[0] ?? "?").toUpperCase()}
@@ -102,17 +108,35 @@ export function CompanySwitcherMenu({
 
 const MERIDIAN: CompanyOption = { id: "meridian", name: "Meridian Robotics" };
 
-/** The sandbox's switcher: the one sample company, adding disabled. */
+/**
+ * The sandbox's switcher: the one sample company, adding disabled. For a
+ * signed-in visitor the menu also offers the way back to their real
+ * workspace — the switcher is where "which company am I looking at?" lives,
+ * so it is also where people look for the exit. Auth state is read
+ * client-side (same pattern as AuthNav) so the demo stays static.
+ */
 export function CompanySwitcher() {
+  const { isLoaded, isSignedIn } = useAuth();
   return (
     <CompanySwitcherMenu
       companies={[MERIDIAN]}
       activeId={MERIDIAN.id}
       footer={
-        <DropdownMenuItem disabled>
-          <PlusIcon className="size-4" />
-          Add company
-        </DropdownMenuItem>
+        <>
+          {isLoaded && isSignedIn && (
+            <DropdownMenuItem
+              data-testid="demo-exit-workspace"
+              render={<Link href="/app" />}
+            >
+              <ArrowLeftIcon className="size-4" />
+              Back to your workspace
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem disabled>
+            <PlusIcon className="size-4" />
+            Add company
+          </DropdownMenuItem>
+        </>
       }
     />
   );

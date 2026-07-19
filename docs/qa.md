@@ -209,13 +209,14 @@ with the corresponding keys — re-run this section when they're configured.
       launch config) → exactly 240 through, then straight 429s with
       `retry-after` and structured `rate_limited` warn lines; no
       `rate_limit_disabled` at boot
-- [ ] With Upstash provisioned: hammer a mutating action past its budget →
-      typed "Too many requests" sentence with a retry time, no 500 (needs
-      a signed-in session; the webhook half is verified above). First run
-      2026-07-19 (org-switch ping-pong): enforcement confirmed — the
-      switch stopped landing — but the switcher swallowed the action's
-      error; fixed same day (org-switcher.tsx now renders the failure
-      sentence as a `role="alert"` bubble). Re-run to see the sentence
+- [x] With Upstash provisioned: hammer a mutating action past its budget →
+      typed "Too many requests" sentence with a retry time, no 500 —
+      verified 2026-07-19 (org-switch ping-pong past the 30/min org_write
+      budget). First run confirmed enforcement but the switcher swallowed
+      the action's error; fixed same day (org-switcher.tsx renders the
+      failure sentence as a `role="alert"` bubble) and re-verified:
+      sentence shows with the retry time and switching works again once
+      the window slides
 - [x] Structured logs: every server log line is one JSON object; scrubber
       redacts emails, JWTs, Stripe/Plaid tokens, connection strings, and
       digit runs (unit-tested; `scrub.test.ts`, `logger.test.ts`)
