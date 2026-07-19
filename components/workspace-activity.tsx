@@ -23,16 +23,25 @@ import type { AuditEvent, AuditKind } from "@/lib/ledger";
 const CONTROL_CLASS =
   "h-8 rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50";
 
-/** "Jul 16, 2026, 9:41 AM ET" — audit instants on the ET wall clock. */
+/**
+ * "Jul 16, 2026, 9:41 AM ET" — audit instants on the ET wall clock. Date and
+ * time joined by hand — ICU's date-time glue varies between server and
+ * browser (see the note in as-of.tsx).
+ */
 function formatInstant(iso: string): string {
-  return `${new Intl.DateTimeFormat("en-US", {
+  const instant = new Date(iso);
+  const date = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     month: "short",
     day: "numeric",
     year: "numeric",
+  }).format(instant);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(iso))} ET`;
+  }).format(instant);
+  return `${date}, ${time} ET`;
 }
 
 export function WorkspaceActivity({

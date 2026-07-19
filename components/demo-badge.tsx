@@ -45,17 +45,23 @@ import { easternInstant } from "@/lib/ledger/calendar";
 const DAY_MS = 86_400_000;
 
 /** "Fri, Jul 10, 2026, 1:58:12 PM ET" — the demo clock, seconds and all. */
+// Date and time joined by hand — ICU's date-time glue varies between server
+// and browser (see the note in as-of.tsx).
 function formatClock(now: Date): string {
-  return `${new Intl.DateTimeFormat("en-US", {
+  const date = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     weekday: "short",
     month: "short",
     day: "numeric",
     year: "numeric",
+  }).format(now);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
     hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-  }).format(now)} ET`;
+  }).format(now);
+  return `${date}, ${time} ET`;
 }
 
 function formatDate(iso: string): string {

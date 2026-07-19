@@ -72,15 +72,22 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
 });
 
 /** "Jul 8, 2026, 9:41 AM ET" — instants shown on the ET wall clock. */
+// Date and time joined by hand — ICU's date-time glue varies between server
+// and browser (see the note in as-of.tsx).
 function formatInstant(iso: string): string {
-  return `${new Intl.DateTimeFormat("en-US", {
+  const instant = new Date(iso);
+  const date = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     month: "short",
     day: "numeric",
     year: "numeric",
+  }).format(instant);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(iso))} ET`;
+  }).format(instant);
+  return `${date}, ${time} ET`;
 }
 
 /** Actor rendered as a persona name when it is one, else verbatim. */
