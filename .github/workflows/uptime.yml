@@ -1,0 +1,50 @@
+# Uptime check on the two public doors: the landing page and the Meridian
+# demo. Every 15 minutes (GitHub's floor; delivery can lag a few more), each
+# URL must answer 200 with its content marker — a 200 serving an error shell
+# counts as down. A failed run notifies via GitHub's workflow-failure email;
+# re-runs green once the site is back.
+#
+# Override the target with a repository variable `UPTIME_BASE_URL` (e.g. when
+# the production domain moves off *.vercel.app).
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: Landing page and demo respond
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe public surfaces
+        env:
+          BASE_URL: ${{ vars.UPTIME_BASE_URL || 'https://idle-woad.vercel.app' }}
+        run: |
+          set -u
+          failures=0
+          probe() {
+            local path="$1" marker="$2"
+            local url="${BASE_URL}${path}"
+            local body status
+            body=$(curl --silent --show-error --location --max-time 30 \
+              --write-out '\n%{http_code}' "$url") || {
+              echo "::error::${url} unreachable"
+              failures=$((failures + 1)); return
+            }
+            status="${body##*$'\n'}"
+            if [ "$status" != "200" ]; then
+              echo "::error::${url} answered ${status}"
+              failures=$((failures + 1)); return
+            fi
+            if ! printf '%s' "$body" | grep -qi "$marker"; then
+              echo "::error::${url} answered 200 but is missing \"${marker}\""
+              failures=$((failures + 1)); return
+            fi
+            echo "${url} OK"
+          }
+          probe "/" "treasury automation"
+          probe "/dashboard" "Meridian"
+          probe "/waitlist" "waitlist"
+          exit "$failures"

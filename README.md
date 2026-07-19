@@ -162,6 +162,12 @@ comes in live; the banner tells you which is which. For fully live FRED data,
 get a [free key](https://fred.stlouisfed.org/docs/api/api_key.html) and put
 `FRED_API_KEY=...` in `.env.local`.
 
+Every other integration degrades the same way: absent Clerk/Stripe/Plaid
+keys the corresponding surface says it isn't configured, and absent Upstash
+Redis credentials (`UPSTASH_REDIS_REST_URL`/`_TOKEN`, or the Vercel
+Marketplace's `KV_REST_API_URL`/`_TOKEN`) rate limiting fails open — the
+demo needs none of them.
+
 | Command          | What it does                            |
 | ---------------- | --------------------------------------- |
 | `pnpm dev`       | Dev server                              |

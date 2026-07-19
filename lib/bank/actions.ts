@@ -20,6 +20,12 @@ import { headers } from "next/headers";
 import { CountryCode, Products } from "plaid";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
+import {
+  checkRateLimit,
+  logEvent,
+  rateLimitMessage,
+  type RateLimitRule,
+} from "@/lib/observability";
 import { can } from "@/lib/orgs/roles";
 import { requireIdentity } from "@/lib/orgs/server";
 import { getMembership } from "@/lib/orgs/service";
@@ -48,10 +54,16 @@ function ok<T>(value: T): BankActionResult<T> {
 
 type Identity = NonNullable<Awaited<ReturnType<typeof requireIdentity>>>;
 
-/** Resolve the caller iff they hold `permission` in the org. */
+/**
+ * Resolve the caller iff they hold `permission` in the org and haven't
+ * exhausted the action's rate budget. Every Plaid-touching action spends
+ * against a per-user limit (ADR-14) — Plaid calls draw on Plaid's own
+ * quotas, so a runaway client mustn't be able to drain them.
+ */
 async function requireBankRole(
   orgId: string,
   permission: "manage_bank_connections" | "view",
+  rule: RateLimitRule,
 ): Promise<{ ok: true; user: Identity } | { ok: false; error: string }> {
   if (!z.uuid().safeParse(orgId).success) {
     return { ok: false, error: "Unknown organization." };
@@ -67,6 +79,10 @@ async function requireBankRole(
           ? "You're not a member of this organization."
           : "Only owners and admins can manage bank connections.",
     };
+  }
+  const limit = await checkRateLimit(rule, user.userId);
+  if (!limit.ok) {
+    return { ok: false, error: rateLimitMessage(limit.retryAfterSeconds) };
   }
   return { ok: true, user };
 }
@@ -99,7 +115,7 @@ export async function createBankLinkTokenAction(
   orgId: string,
   itemId?: string,
 ): Promise<BankActionResult<{ linkToken: string }>> {
-  const caller = await requireBankRole(orgId, "manage_bank_connections");
+  const caller = await requireBankRole(orgId, "manage_bank_connections", "bank_link");
   if (!caller.ok) return err(caller.error);
   if (!isBankDataConfigured()) {
     return err("Bank connections aren't configured in this environment yet.");
@@ -141,7 +157,7 @@ export async function createBankLinkTokenAction(
     });
     return ok({ linkToken: response.data.link_token });
   } catch (error) {
-    console.error(`Plaid link token creation failed (${plaidErrorCode(error)})`);
+    logEvent("error", "plaid_link_token_failed", { code: plaidErrorCode(error) });
     return err("Couldn't reach Plaid — try again.");
   }
 }
@@ -164,7 +180,7 @@ export async function exchangeBankPublicTokenAction(
   const parsed = exchangeInput.safeParse(input);
   if (!parsed.success) return err("That connection attempt looked malformed.");
   const { orgId, publicToken, institutionId, institutionName } = parsed.data;
-  const caller = await requireBankRole(orgId, "manage_bank_connections");
+  const caller = await requireBankRole(orgId, "manage_bank_connections", "bank_mutate");
   if (!caller.ok) return err(caller.error);
   if (!isBankDataConfigured()) {
     return err("Bank connections aren't configured in this environment yet.");
@@ -215,7 +231,7 @@ export async function exchangeBankPublicTokenAction(
       );
     }
   } catch (error) {
-    console.error(`Plaid public token exchange failed (${plaidErrorCode(error)})`);
+    logEvent("error", "plaid_token_exchange_failed", { code: plaidErrorCode(error) });
     return err("Connecting the account failed — nothing was linked. Try again.");
   }
   refreshWorkspace();
@@ -227,7 +243,7 @@ export async function repairBankItemAction(
   orgId: string,
   itemId: string,
 ): Promise<BankActionResult> {
-  const caller = await requireBankRole(orgId, "manage_bank_connections");
+  const caller = await requireBankRole(orgId, "manage_bank_connections", "bank_mutate");
   if (!caller.ok) return err(caller.error);
   try {
     const items = await listBankItems(getDb(), orgId);
@@ -247,7 +263,7 @@ export async function repairBankItemAction(
       );
     }
   } catch (error) {
-    console.error(`Plaid item repair failed (${plaidErrorCode(error)})`);
+    logEvent("error", "plaid_item_repair_failed", { code: plaidErrorCode(error) });
     return err("Couldn't refresh the repaired connection — try again.");
   }
   refreshWorkspace();
@@ -258,7 +274,7 @@ export async function repairBankItemAction(
 export async function refreshBankDataAction(
   orgId: string,
 ): Promise<BankActionResult> {
-  const caller = await requireBankRole(orgId, "view");
+  const caller = await requireBankRole(orgId, "view", "bank_refresh");
   if (!caller.ok) return err(caller.error);
   if (!isBankDataConfigured()) {
     return err("Bank connections aren't configured in this environment yet.");
@@ -266,7 +282,7 @@ export async function refreshBankDataAction(
   try {
     await syncOrgBankData(orgId);
   } catch (error) {
-    console.error(`Bank data refresh failed (${plaidErrorCode(error)})`);
+    logEvent("error", "bank_refresh_failed", { code: plaidErrorCode(error) });
     return err("Refreshing bank data failed — try again.");
   }
   refreshWorkspace();
@@ -283,7 +299,7 @@ export async function disconnectBankItemAction(
   orgId: string,
   itemId: string,
 ): Promise<BankActionResult> {
-  const caller = await requireBankRole(orgId, "manage_bank_connections");
+  const caller = await requireBankRole(orgId, "manage_bank_connections", "bank_mutate");
   if (!caller.ok) return err(caller.error);
   const db = getDb();
   const items = await listBankItems(db, orgId);
@@ -299,7 +315,7 @@ export async function disconnectBankItemAction(
       } catch (error) {
         // A dead token can't be removed twice; anything else still ends in
         // the local revocation below, which is what stops the syncing.
-        console.error(`Plaid item removal failed (${plaidErrorCode(error)})`);
+        logEvent("error", "plaid_item_remove_failed", { code: plaidErrorCode(error) });
       }
     }
     await markBankItemStatus(db, {

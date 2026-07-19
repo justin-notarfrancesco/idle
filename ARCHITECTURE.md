@@ -122,6 +122,29 @@ same PR.
   only** (a Growth entitlement, gated server-side); execution has no
   footing and no code path.
 
+## 7. Observability is platform-native; abuse brakes fail open
+
+- **Errors**: `instrumentation.ts` (`onRequestError`) turns every unhandled
+  server error into a structured `request_error` log line for Vercel
+  Observability — no external error vendor, no DSN (ADR-14).
+- **Logs**: `lib/observability` is the one way to log. Each event is a
+  single JSON line, and every field passes a PII scrubber (sensitive key
+  names, emails, JWTs, Stripe/Plaid tokens, connection strings, long digit
+  runs). Call sites still log codes and ids, never payloads.
+- **Rate limits**: every mutating entry point (bank/billing/org actions,
+  both webhooks, the audit export) spends a named sliding-window budget in
+  Upstash Redis — per user, per IP for webhooks. Unconfigured or unreachable
+  Redis **fails open** with a log line: the brake's outage must not become
+  the product's, and authorization never lives in the limiter.
+- **Headers**: `next.config.ts` serves the CSP (static variant — nonces
+  would force dynamic rendering, and the landing/demo stay static), HSTS,
+  nosniff, frame denial, and a deny-all Permissions-Policy on every route.
+- **Analytics**: Vercel Web Analytics, cookieless, with query strings
+  stripped in `beforeSend` and a closed set of funnel events
+  (`components/analytics.tsx`) that never carry user input, ids, or
+  amounts. Uptime is a scheduled GitHub Actions probe of the public pages;
+  CI audits production dependencies at severity ≥ high.
+
 ## Directory map
 
 | Path          | Contents                                                  |
@@ -132,6 +155,7 @@ same PR.
 | `lib/db`      | Drizzle schema and client for Neon Postgres (server-only) |
 | `lib/billing` | Plan catalog, entitlements, Stripe (client-safe + server) |
 | `lib/bank`    | Read-only bank connections: Plaid, token crypto, analytics |
+| `lib/observability` | Structured logs, PII scrubbing, rate limiting       |
 | `drizzle`     | Checked-in SQL migrations (generated + custom triggers)   |
 | `app`         | Next.js App Router routes                                 |
 | `components`  | Shared React components (`components/ui` = shadcn/ui)     |

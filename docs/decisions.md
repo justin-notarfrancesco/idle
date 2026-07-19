@@ -243,3 +243,54 @@ not a caveat: `PLAID_ENV=sandbox` until counsel confirms GLBA treatment
 (docs/compliance.md), and the workspace wears a "Sandbox" badge whenever
 that is true, because a simulated bank saying otherwise is the exact
 dishonesty rule this repo exists to not break.
+
+## ADR-14: Hardening is platform-native, fail-open, and static-friendly
+
+Production hardening (Prompt 10) added four capabilities, each choosing the
+platform's grain over a new vendor:
+
+**Error tracking is Vercel-native, not Sentry.** `instrumentation.ts` exports
+`onRequestError`, so every unhandled server error — render, route handler,
+server action, proxy — becomes one structured `request_error` log line that
+Vercel Observability already collects, groups, and alerts on (and a log
+drain can forward anywhere). Sentry would add a DSN secret, a build plugin,
+and a second place to look, for grouping we get from the route template the
+hook hands us. The trade: no client-side error tracking and no release
+tracking — acceptable while the client surface is a demo that ships with its
+own e2e suite; revisit when real users report real client bugs.
+
+**Logs are structured JSON with PII scrubbed at the choke point.**
+`lib/observability` is the only sanctioned way to log: one JSON object per
+line (what log drains index), every field swept by a scrubber that redacts
+sensitive key names wholesale and pattern-matches emails, JWTs, Stripe and
+Plaid tokens, connection strings, and long digit runs out of every string.
+The scrubber is a backstop, not a license — the Plaid rule (ADR-13: errors
+reduce to codes before logging) still applies at the call site.
+
+**Rate limits are an abuse brake, and the brake fails open.** Every mutating
+entry point — bank, billing, and org server actions; both webhooks; the
+audit export — spends against a named sliding-window rule
+(`lib/observability/rate-limit.ts`) in Upstash Redis (Vercel Marketplace;
+`UPSTASH_REDIS_REST_*` or `KV_REST_API_*`). Budgets are per authenticated
+user, per source IP for webhooks. If Redis is absent or down, checks pass
+and a structured log line says so: the product's availability must not
+depend on the brake's, and the security boundary was never here —
+authorization, signature verification, and input validation all hold with
+the limiter gone. Limits are set where scripts trip and humans don't.
+
+**The CSP is static, and `'unsafe-inline'` is the admitted cost.** Nonce
+CSPs force every page dynamic (the Next.js CSP guide is explicit), which
+would un-static the landing page and demo — a locked performance decision.
+So the policy lives in `next.config.ts` headers: script sources pinned to
+self plus exactly three vendors (Clerk, Plaid's Link CDN, Cloudflare
+Turnstile), `frame-ancestors 'none'`, `object-src 'none'`, plus HSTS,
+nosniff, and a deny-all Permissions-Policy. When the SRI story stabilizes
+(experimental today), hashes can retire `'unsafe-inline'` without giving up
+static rendering.
+
+Alongside these: CI audits production dependencies at severity ≥ high on
+every push, a scheduled workflow probes the landing page, demo, and
+waitlist every 15 minutes for a 200 plus a content marker, and product
+analytics stays Vercel Web Analytics (cookieless) with query strings
+stripped in `beforeSend` — pathnames and four named funnel events
+(`components/analytics.tsx`), never user input, ids, or amounts.

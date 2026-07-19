@@ -6,7 +6,9 @@ import {
   syncBankItem,
   verifyPlaidWebhook,
 } from "@/lib/bank/server";
-import { bankWebhookAction } from "@/lib/bank/webhook";
+import { bankWebhookAction, plaidErrorCode } from "@/lib/bank/webhook";
+import { checkRateLimit, logEvent } from "@/lib/observability";
+import { clientIp } from "@/lib/orgs/source";
 
 /**
  * Plaid webhook — how connection lifecycle changes reach Idle without a user
@@ -31,6 +33,18 @@ const webhookBody = z.looseObject({
 export async function POST(request: Request): Promise<Response> {
   if (!isBankDataConfigured()) {
     return new Response("bank data is not configured", { status: 503 });
+  }
+  // Per-IP flood brake before any JWT verification work; Plaid retries a
+  // 429 later, so a legitimate burst only defers deliveries.
+  const limit = await checkRateLimit(
+    "webhook",
+    clientIp(request.headers.get("x-forwarded-for")) ?? "unknown",
+  );
+  if (!limit.ok) {
+    return new Response("rate limited", {
+      status: 429,
+      headers: { "retry-after": String(limit.retryAfterSeconds) },
+    });
   }
   const rawBody = await request.text();
   const verified = await verifyPlaidWebhook(
@@ -78,9 +92,13 @@ export async function POST(request: Request): Promise<Response> {
       await applyLifecycleAction(item.orgId, item.itemId, item.institutionName, action);
     }
   } catch (error) {
-    // Sanitized upstream (PlaidRequestError) — safe to log, and a 500 asks
+    // Reduced to a code (Plaid errors embed credentials) — and a 500 asks
     // Plaid to retry later.
-    console.error(`Plaid webhook ${parsed.webhook_type}:${parsed.webhook_code} failed`, error);
+    logEvent("error", "plaid_webhook_failed", {
+      webhookType: parsed.webhook_type,
+      webhookCode: parsed.webhook_code,
+      code: plaidErrorCode(error),
+    });
     return new Response("webhook handling failed", { status: 500 });
   }
   return Response.json({ received: true });

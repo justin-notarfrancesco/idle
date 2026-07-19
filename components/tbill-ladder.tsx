@@ -15,6 +15,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { trackFunnelEvent } from "@/components/analytics";
 import { LadderPlanner, type LadderPlannerState } from "@/components/ladder-planner";
 import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { usePersona } from "@/components/personas";
@@ -80,6 +81,9 @@ export function TBillLadder({ rates }: { rates: SeedRates }) {
         return;
       }
     }
+    // The demo's core engagement moment — rung count only, never amounts
+    // (the traction metric behind docs/pitch.md).
+    trackFunnelEvent("demo_ladder_built", { rungs: plan.rungs.length });
     router.push("/transfers");
   }
 

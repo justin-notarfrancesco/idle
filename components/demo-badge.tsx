@@ -16,8 +16,9 @@ import {
   FastForwardIcon,
   InfoIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
+import { TrackedLink } from "@/components/track-link";
 import {
   Dialog,
   DialogContent,
@@ -109,12 +110,14 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               about six months of plausible startup history, priced from the
               real rates above. Nothing leaves your machine, and no real
               accounts exist.{" "}
-              <Link
+              <TrackedLink
                 href={WAITLIST_URL}
+                event="waitlist_cta_clicked"
+                eventLocation="demo_badge"
                 className="underline underline-offset-4 hover:text-foreground"
               >
                 Sign up for early access
-              </Link>{" "}
+              </TrackedLink>{" "}
               to connect real accounts when that ships.
             </p>
           </section>
