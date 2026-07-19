@@ -203,9 +203,15 @@ with the corresponding keys — re-run this section when they're configured.
 - [x] Rate limiting fails open without Redis: all suites green with no
       `UPSTASH_*`/`KV_*` env, one `rate_limit_disabled` log line at boot
       (unit-tested; `rate-limit.test.ts`)
+- [x] Webhook floods answer 429 with `retry-after` — verified 2026-07-19
+      against the provisioned Upstash: 260 POSTs to `/api/webhooks/stripe`
+      (dummy Stripe env to pass the 503 config gate; `dev-rate-limit-drill`
+      launch config) → exactly 240 through, then straight 429s with
+      `retry-after` and structured `rate_limited` warn lines; no
+      `rate_limit_disabled` at boot
 - [ ] With Upstash provisioned: hammer a mutating action past its budget →
-      typed "Too many requests" sentence with a retry time, no 500; webhook
-      floods answer 429 with `retry-after`
+      typed "Too many requests" sentence with a retry time, no 500 (needs
+      a signed-in session; the webhook half is verified above)
 - [x] Structured logs: every server log line is one JSON object; scrubber
       redacts emails, JWTs, Stripe/Plaid tokens, connection strings, and
       digit runs (unit-tested; `scrub.test.ts`, `logger.test.ts`)
@@ -243,10 +249,11 @@ records the systems without an existing checkbox.
 - [x] Neon per-PR CI job live (repo secrets added 2026-07-16): on PR #12
       the job created branch `ci/pr-12`, ran 4 integration test files
       green, and the cleanup workflow deleted the branch on close
-- [ ] Upstash rate limiting: NOT provisioned — no `UPSTASH_REDIS_REST_*` /
-      `KV_REST_API_*` env on Vercel, limiter fails open (one
-      `rate_limit_disabled` log line). Provision via the Vercel
-      Marketplace, redeploy, then run the 429 item above
+- [x] Upstash rate limiting: provisioned 2026-07-19 via the Vercel
+      Marketplace — `KV_REST_API_*` in all three environments and
+      `.env.local`; limiter verified enforcing against the real Redis
+      (webhook-flood item above). Deployed environments arm on their next
+      deploy — production has not redeployed since provisioning
 - [ ] Production Clerk instance: prod currently runs the development
       instance (`pk_test_…`, `winning-python-76.clerk.accounts.dev`) —
       acceptable until the custom domain lands (a Clerk production

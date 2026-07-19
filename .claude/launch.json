@@ -7,6 +7,16 @@
       "runtimeArgs": ["run", "dev"],
       "port": 3000,
       "autoPort": true
+    },
+    {
+      "name": "dev-rate-limit-drill",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "STRIPE_SECRET_KEY=sk_test_dummy_rl_drill STRIPE_WEBHOOK_SECRET=whsec_dummy_rl_drill npm run dev"
+      ],
+      "port": 3000,
+      "autoPort": true
     }
   ]
 }
