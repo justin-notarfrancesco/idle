@@ -156,8 +156,11 @@ with the corresponding keys — re-run this section when they're configured.
       sign-in (`auth.spec`)
 - [ ] Sign up → land in `/app` → create an organization → org appears in
       the switcher and as audit event zero
-- [ ] Waitlist mode on (Clerk dashboard): sign-up gated, but demo, landing,
-      `/share`, and `/waitlist` all reachable signed-out
+- [x] Waitlist mode on (Clerk dashboard): sign-up gated, but demo, landing,
+      `/share`, and `/waitlist` all reachable signed-out — verified
+      2026-07-19: the instance reports `sign_up.mode = "waitlist"` via
+      Clerk's frontend API, and `/`, `/dashboard` (Meridian marker present),
+      `/share`, `/waitlist` all answer 200 signed-out on prod
 - [ ] Session revoked in the Clerk dashboard → next `/app` request
       redirects to sign-in
 
@@ -210,8 +213,13 @@ with the corresponding keys — re-run this section when they're configured.
       Observability with route template, no cookies/headers/PII
 - [x] Dependency audit gate in CI (`pnpm audit --prod --audit-level high`)
       — green as of 2026-07-18 (one moderate advisory, below threshold)
-- [ ] Uptime workflow green on schedule; flip `UPTIME_BASE_URL` to a bogus
-      host once to see the failure email arrive
+- [x] Uptime workflow green on schedule — verified 2026-07-19 (last four
+      scheduled runs green; note GitHub stretches the 15-min cron to ~3 h
+      between deliveries on this repo)
+- [ ] Uptime failure drill (alerts are issue-based as of 2026-07-19): set
+      repo var `UPTIME_BASE_URL` to a bogus host, dispatch the workflow,
+      watch the `uptime` issue open; restore the var and watch the next
+      green run close it
 - [x] Analytics is cookieless; tracked URLs carry no query strings; funnel
       events (`demo_opened`, `waitlist_cta_clicked`, `demo_ladder_built`,
       `demo_transfer_approved`) carry no user input, ids, or amounts
@@ -219,3 +227,27 @@ with the corresponding keys — re-run this section when they're configured.
 - [ ] After a week of traffic: waitlist conversion (CTA click → `/waitlist`
       view → Clerk signup count) and demo engagement readable in Vercel
       Analytics — the docs/pitch.md traction numbers
+
+# Activation sweep (2026-07-19)
+
+Verification pass over the dormant-until-configured systems (Prompt 11).
+Items above that this pass closed carry their own dated notes; this section
+records the systems without an existing checkbox.
+
+- [x] FRED_API_KEY set on Vercel (Preview + Production): prod `/api/rates`
+      reports `source: "live"` — no snapshot fallback anywhere in the bundle
+- [ ] FRED_API_KEY in the Development env and `.env.local` so local dev
+      also serves fully live rates (`vercel env add FRED_API_KEY
+      development`, then `vercel env pull`) — cosmetic; local falls back to
+      `source: "mixed"` by design
+- [x] Neon per-PR CI job live (repo secrets added 2026-07-16): on PR #12
+      the job created branch `ci/pr-12`, ran 4 integration test files
+      green, and the cleanup workflow deleted the branch on close
+- [ ] Upstash rate limiting: NOT provisioned — no `UPSTASH_REDIS_REST_*` /
+      `KV_REST_API_*` env on Vercel, limiter fails open (one
+      `rate_limit_disabled` log line). Provision via the Vercel
+      Marketplace, redeploy, then run the 429 item above
+- [ ] Production Clerk instance: prod currently runs the development
+      instance (`pk_test_…`, `winning-python-76.clerk.accounts.dev`) —
+      acceptable until the custom domain lands (a Clerk production
+      instance requires one), then re-key and re-run the auth section
