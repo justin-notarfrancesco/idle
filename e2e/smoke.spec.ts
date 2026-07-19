@@ -146,10 +146,10 @@ test("about modal explains what's real vs simulated", async ({ page }) => {
   await page.getByTestId("about-demo").click();
   await expect(page.getByRole("dialog")).toContainText("Real: the market data");
   await expect(page.getByRole("dialog")).toContainText("Simulated: everything else");
-  // The legal boundaries live here too: not advice, not affiliated, MIT.
+  // The legal boundaries live here too: not advice, not affiliated.
   await expect(page.getByRole("dialog")).toContainText("The fine print");
   await expect(page.getByRole("dialog")).toContainText("investment advice");
-  await expect(page.getByRole("dialog")).toContainText("MIT-licensed on GitHub");
+  await expect(page.getByRole("dialog")).toContainText("Read how it's built");
 });
 
 test("activity view lists the seeded audit trail in the virtualized table", async ({

@@ -144,7 +144,7 @@ same behavior (`pnpm test:e2e`, 25 tests).
 The surfaces Prompts 2–8 added, plus the Prompt 10 hardening layer. Run
 against the production build with real Clerk/Stripe/Plaid-sandbox/Upstash
 keys where noted; items marked with a spec name are asserted on every CI
-run (`pnpm test:e2e`, now 38 tests). Unchecked boxes need an environment
+run (`pnpm test:e2e`, now 41 tests). Unchecked boxes need an environment
 with the corresponding keys — re-run this section when they're configured.
 
 ## Accounts & auth (Clerk)
