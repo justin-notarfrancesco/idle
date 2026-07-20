@@ -1,6 +1,6 @@
 # State of play
 
-**Written 2026-07-19.** This file goes stale — verify anything
+**Written 2026-07-19, updated 2026-07-20.** This file goes stale — verify anything
 load-bearing against `git log`, the branch list, and `docs/qa.md`, and
 update this file when you ship something that changes it.
 
@@ -35,20 +35,27 @@ Each landed as a `prompt-N-*` branch/PR, in order:
 10. Production hardening: `onRequestError` logging, PII scrubbing, Upstash
     rate limits (fail-open), CSP/security headers, dependency audit,
     uptime probe, funnel analytics (PR #12, merged 2026-07-19).
+11. Activation sweep: issue-based uptime alerts, dated QA entries, Upstash
+    rate-limit verification drill, org-switcher fixes, Neon preview-branch
+    cleanup (PR-close too), UI polish (PR #13, merged 2026-07-19).
 
 ## In flight right now
 
-- **`prompt-11-activation-sweep`** — branch exists locally and on origin,
-  7 commits ahead of `main`, **not merged**. Contents: issue-based uptime
-  alerts, dated QA entries, Upstash rate-limit verification drill, org-
-  switcher fixes, Neon preview-branch cleanup, UI polish. Before starting
-  Prompt-11-adjacent work, check whether this branch merged; if not,
-  continue/finish it rather than duplicating.
+- **`agent-docs`** (this branch) — adds `docs/agents/`; also carries
+  uncommitted local work on the demo ledger store (a `DemoAdvanceReport`
+  on the clock-advance path, store + store tests) and demo-badge/app-shell
+  polish. Don't clobber those working-tree changes.
+- A QA sweep (2026-07-20, in-session) filed fixes for: weekend cutoff-banner
+  copy in `components/transfer-sheet.tsx`, weekend/holiday T-bill maturity
+  dates in `lib/analysis/ladder.ts`, a raw ISO timestamp in the transfer
+  "initiated" audit description (`lib/ledger/transfers.ts`), a raw ISO
+  auction date on `/share`, and local full-suite Playwright flakiness
+  against `next dev`.
 
 ## Activation status (verified 2026-07-19 during the activation sweep)
 
 The Prompt-10 systems shipped dormant and have since been switched on —
-most verification happened on the unmerged activation branch:
+the activation branch that carried the verification merged as PR #13:
 
 1. `FRED_API_KEY` — **set on Vercel Preview + Production** (prod
    `/api/rates` reports `source: "live"`); still absent from the
@@ -64,10 +71,10 @@ most verification happened on the unmerged activation branch:
 4. Upstash Redis — **provisioned 2026-07-19** (`KV_REST_API_*` in all envs)
    and **verified enforcing** locally (flood drill: 240 through, then 429).
    Deployed environments arm on their next deploy.
-5. Uptime alerts — the activation branch makes `uptime.yml` open/close a
-   single `uptime`-labeled GitHub issue on failure/recovery; the failure
-   drill is pending post-merge. Note: GitHub stretches the 15-min cron to
-   ~3h gaps on this repo.
+5. Uptime alerts — `uptime.yml` (merged in PR #13) opens/closes a single
+   `uptime`-labeled GitHub issue on failure/recovery; the failure drill is
+   still pending. Note: GitHub stretches the 15-min cron to ~3h gaps on
+   this repo.
 
 Also: production currently runs the Clerk **development** instance
 (`pk_test`) — the Clerk production instance requires the custom domain
@@ -94,7 +101,7 @@ that hasn't landed yet.
 The full sequenced prompt pack is `docs/prompts.md` — **local-only,
 gitignored** (ask the founder if missing). Broad strokes:
 
-- **Phase 2 (polish)**: activation sweep (in flight) → custom domain →
+- **Phase 2 (polish)**: activation sweep (merged, PR #13) → custom domain →
   full-surface UX audit (incl. `/debug` fix) → first-run workspace
   onboarding → SEO/sitemap/changelog → quality regression sweep.
 - **Phase 3 (company)**: entity formation memo → counsel engagement →
