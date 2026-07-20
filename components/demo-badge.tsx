@@ -5,9 +5,11 @@
  * badge in the top bar that opens a menu with (1) the "what's real vs
  * simulated" explainer and (2) time controls — advance the demo clock and
  * watch pending transfers settle, journal entries post, and T-bill positions
- * appear, exactly as the state machine dictates. Advancing time is the
- * demo's substitute for waiting real banking days; the clock never rewinds,
- * because history that has been written stays written.
+ * appear, exactly as the state machine dictates. The jump also writes the
+ * skipped days' operating activity (payroll, vendors, revenue) through the
+ * store's `advanceDemo`, so a week forward looks like a week of company —
+ * not a flat line between settlements. The clock never rewinds, because
+ * history that has been written stays written.
  */
 
 import {
@@ -38,7 +40,8 @@ import { useDemoNow } from "@/components/use-demo-clock";
 import {
   selectClockSchedule,
   useLedgerStore,
-  type ClockAdvanceReport,
+  type DemoAdvanceReport,
+  type SeedRates,
 } from "@/lib/ledger";
 import { easternInstant } from "@/lib/ledger/calendar";
 
@@ -73,13 +76,17 @@ function formatDate(iso: string): string {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-function describeReport(report: ClockAdvanceReport): string {
+function describeReport(report: DemoAdvanceReport): string {
   const settled = report.settledTransferIds.length;
   const matured = report.maturedPositionIds.length;
-  if (settled === 0 && matured === 0) return "Nothing was due yet.";
+  const activity = report.activityEntryCount;
+  if (settled === 0 && matured === 0 && activity === 0) return "Nothing was due yet.";
   const parts: string[] = [];
   if (settled > 0) parts.push(`settled ${settled} transfer${settled === 1 ? "" : "s"}`);
   if (matured > 0) parts.push(`matured ${matured} T-bill${matured === 1 ? "" : "s"}`);
+  if (activity > 0) {
+    parts.push(`posted ${activity} entr${activity === 1 ? "y" : "ies"} of day-to-day activity`);
+  }
   const sentence = parts.join(" · ");
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
@@ -87,7 +94,7 @@ function describeReport(report: ClockAdvanceReport): string {
 function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="flex max-h-[min(85dvh,40rem)] max-w-md flex-col sm:max-w-md">
         <DialogHeader>
           <DialogTitle>About this demo</DialogTitle>
           <DialogDescription>
@@ -96,7 +103,7 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
             line sits today.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-4 text-sm">
+        <div className="-mx-4 flex flex-col gap-4 overflow-y-auto px-4 text-sm">
           <section className="flex flex-col gap-1.5">
             <h3 className="font-medium">Real: the market data</h3>
             <p className="text-muted-foreground">
@@ -133,7 +140,9 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               Settlement takes real banking days, so the badge menu has time
               controls: advancing the clock settles due transfers, posts their
               journal entries, and matures T-bills — through the same state
-              machine, never by shortcut. The clock only moves forward.
+              machine, never by shortcut. It also simulates the days you skip:
+              payroll runs, vendors bill, and revenue lands, so the books keep
+              living. The clock only moves forward.
             </p>
           </section>
           <section className="flex flex-col gap-1.5">
@@ -160,7 +169,7 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
   );
 }
 
-export function DemoBadge() {
+export function DemoBadge({ rates }: { rates: SeedRates }) {
   // The badge reads the store but never seeds it — every page inside the
   // shell hydrates the ledger; until one has, the controls are dormant.
   const seeded = useLedgerStore((state) => state.seededAt !== null);
@@ -179,7 +188,7 @@ export function DemoBadge() {
   const daysAdvanced = Math.round(clockOffsetMs / DAY_MS);
 
   function advanceBy(ms: number): void {
-    const outcome = useLedgerStore.getState().advanceClock(ms);
+    const outcome = useLedgerStore.getState().advanceDemo(ms, rates);
     setReport(describeReport(outcome));
   }
 

@@ -9,6 +9,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const rates = await getRatesBundle();
   return (
     <AppShell
+      rates={{
+        auctions: rates.auctions,
+        moneyMarketRatePct: rates.policy.sofr.value,
+      }}
       banner={
         <SnapshotBanner
           initial={{ fetchedAt: rates.fetchedAt, source: rates.source }}

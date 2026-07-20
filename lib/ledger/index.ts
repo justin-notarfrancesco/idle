@@ -90,6 +90,7 @@ export {
   type ClockAdvanceReport,
   type ClockEvent,
   type CreateLedgerStoreOptions,
+  type DemoAdvanceReport,
   type LedgerActions,
   type LedgerData,
   type LedgerStore,

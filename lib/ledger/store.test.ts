@@ -225,48 +225,48 @@ describe("createTransfer / advanceTransfer", () => {
   });
 });
 
-describe("advanceClock", () => {
-  /** ms to advance so the demo clock lands just past `date`'s banking day. */
-  function msUntilEndOf(store: ReturnType<typeof seededStore>, date: string): number {
-    const target = easternInstant(date, "17:00").getTime();
-    return Math.max(0, target - demoNow(store.getState()).getTime());
-  }
+/** ms to advance so the demo clock lands just past `date`'s banking day. */
+function msUntilEndOf(store: ReturnType<typeof seededStore>, date: string): number {
+  const target = easternInstant(date, "17:00").getTime();
+  return Math.max(0, target - demoNow(store.getState()).getTime());
+}
 
-  /** Walk a fresh bill transfer to `processing`, initiated after the cutoff. */
-  function processingBillTransfer(store: ReturnType<typeof seededStore>): string {
-    const created = store.getState().createTransfer(
-      {
-        fromAccountId: "operating",
-        toAccountId: "treasury",
-        amountCents: 500_000_00n,
-        memo: "ladder rung — 4-week",
-        bill: {
-          term: "4-week",
-          cusip: "912797TEST",
-          faceValueCents: 501_500_00n,
-          discountRate: "3.860",
-          investmentRate: "3.964",
-        },
+/** Walk a fresh bill transfer to `processing`, initiated after the cutoff. */
+function processingBillTransfer(store: ReturnType<typeof seededStore>): string {
+  const created = store.getState().createTransfer(
+    {
+      fromAccountId: "operating",
+      toAccountId: "treasury",
+      amountCents: 500_000_00n,
+      memo: "ladder rung — 4-week",
+      bill: {
+        term: "4-week",
+        cusip: "912797TEST",
+        faceValueCents: 501_500_00n,
+        discountRate: "3.860",
+        investmentRate: "3.964",
       },
-      { now: easternInstant(TODAY, "15:01"), actor: "controller" },
-    );
-    expect(created.ok).toBe(true);
-    if (!created.ok) throw new Error("unreachable");
-    const id = created.value.transfer.id;
-    for (const [action, actor] of [
-      ["submit", "controller"],
-      ["approve", "cfo"],
-      ["initiate", "cfo"],
-    ] as const) {
-      const result = store.getState().advanceTransfer(id, action, {
-        now: easternInstant(TODAY, "15:02"),
-        actor,
-      });
-      expect(result.ok, `${action} should succeed`).toBe(true);
-    }
-    return id;
+    },
+    { now: easternInstant(TODAY, "15:01"), actor: "controller" },
+  );
+  expect(created.ok).toBe(true);
+  if (!created.ok) throw new Error("unreachable");
+  const id = created.value.transfer.id;
+  for (const [action, actor] of [
+    ["submit", "controller"],
+    ["approve", "cfo"],
+    ["initiate", "cfo"],
+  ] as const) {
+    const result = store.getState().advanceTransfer(id, action, {
+      now: easternInstant(TODAY, "15:02"),
+      actor,
+    });
+    expect(result.ok, `${action} should succeed`).toBe(true);
   }
+  return id;
+}
 
+describe("advanceClock", () => {
   it("only ever moves the clock forward", () => {
     const store = seededStore();
     store.getState().advanceClock(-60_000);
@@ -366,6 +366,83 @@ describe("advanceClock", () => {
     store.getState().advanceClock(3_600_000);
     const skewAfter = demoNow(store.getState()).getTime() - Date.now();
     expect(skewAfter).toBeGreaterThan(3_599_000);
+  });
+});
+
+describe("advanceDemo", () => {
+  const DAY = 86_400_000;
+
+  it("settles what came due AND writes the skipped days' recurring activity", () => {
+    const store = seededStore();
+    const id = processingBillTransfer(store);
+    const expected = store.getState().transfers[id].expectedSettlementDate!;
+    const before = store.getState().entries.length;
+
+    // Two weeks past the settlement date: the transfer settles and the
+    // skipped days carry payroll/vendor/revenue texture, not silence.
+    const report = store
+      .getState()
+      .advanceDemo(msUntilEndOf(store, expected) + 14 * DAY, RATES);
+
+    expect(report.settledTransferIds).toContain(id);
+    expect(report.activityEntryCount).toBeGreaterThan(0);
+    // Every entry is accounted for: one per settlement, one per maturity,
+    // plus the recurring activity — nothing posts outside the report.
+    expect(store.getState().entries.length).toBe(
+      before +
+        report.activityEntryCount +
+        report.settledTransferIds.length +
+        report.maturedPositionIds.length,
+    );
+    expect(entriesBalance(store.getState().entries)).toBe(true);
+
+    // The books stayed alive across the jump: at least one recurring event
+    // (revenue, payroll, a vendor bill, or a dividend) landed in the window.
+    const appended = store.getState().entries.slice(before);
+    expect(
+      appended.some((e) =>
+        /Pilot revenue|payroll|Amazon Web Services|Vouch|SaaS batch|rent|dividend|Liquidity sweep/.test(
+          e.description,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps the audit log in reload order: the days' activity, then settlements", () => {
+    const store = seededStore();
+    const id = processingBillTransfer(store);
+    const expected = store.getState().transfers[id].expectedSettlementDate!;
+
+    store.getState().advanceDemo(msUntilEndOf(store, expected) + 14 * DAY, RATES);
+
+    const log = store.getState().auditLog;
+    log.forEach((event, index) => expect(event.seq).toBe(index));
+    const caughtUp = log.findIndex(
+      (e) => e.kind === "demo" && /caught up/.test(e.description),
+    );
+    const settledAt = log.findIndex((e) => new RegExp(`${id}.*settled`).test(e.description));
+    expect(caughtUp).toBeGreaterThanOrEqual(0);
+    expect(settledAt).toBeGreaterThan(caughtUp);
+  });
+
+  it("moves the clock like advanceClock: forward only, never backward", () => {
+    const store = seededStore();
+    store.getState().advanceDemo(-60_000, RATES);
+    expect(store.getState().clockOffsetMs).toBe(0);
+    store.getState().advanceDemo(60_000, RATES);
+    expect(store.getState().clockOffsetMs).toBe(60_000);
+  });
+
+  it("reports an empty advance on an unseeded store and changes nothing", () => {
+    const store = createLedgerStore({ storage: memoryStorage() });
+    const report = store.getState().advanceDemo(7 * DAY, RATES);
+    expect(report).toEqual({
+      settledTransferIds: [],
+      maturedPositionIds: [],
+      activityEntryCount: 0,
+    });
+    expect(store.getState().entries).toHaveLength(0);
+    expect(store.getState().clockOffsetMs).toBe(0);
   });
 });
 

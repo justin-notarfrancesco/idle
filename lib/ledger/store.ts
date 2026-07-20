@@ -68,6 +68,12 @@ export interface ClockAdvanceReport {
   readonly maturedPositionIds: readonly string[];
 }
 
+/** `advanceDemo`'s narration: what came due, plus the recurring activity written. */
+export interface DemoAdvanceReport extends ClockAdvanceReport {
+  /** Day-to-day journal entries written for the days the jump skipped. */
+  readonly activityEntryCount: number;
+}
+
 export interface TransferActionOptions {
   readonly actor?: string;
   readonly now?: Date;
@@ -104,6 +110,16 @@ export interface LedgerActions {
    * like history, not like a batch job.
    */
   advanceClock(msDelta: number): ClockAdvanceReport;
+  /**
+   * The time controls' "time passed" action: move the demo clock forward by
+   * `msDelta`, write the skipped days' recurring activity (payroll, vendors,
+   * revenue, dividends — the same generator hydration catch-up uses), then
+   * process everything that came due. `advanceClock` alone settles and
+   * matures but leaves the skipped days blank, which reads as a company
+   * frozen in amber — flat cash chart, empty activity feed — until the next
+   * reload backfills them.
+   */
+  advanceDemo(msDelta: number, rates: SeedRates): DemoAdvanceReport;
 }
 
 export type LedgerStore = LedgerData & LedgerActions;
@@ -221,6 +237,53 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
           };
         }
 
+        /**
+         * Append the recurring day-to-day activity for every simulated day
+         * after the journal's last, through `now`'s ET date. Returns how many
+         * entries were written, or null when the journal already covers that
+         * date. Settlements and maturities stay `advanceClock`'s job — both
+         * callers run it right after, so the audit log keeps its order: the
+         * days' activity first, then what came due.
+         */
+        function extendActivity(rates: SeedRates, now: Date): number | null {
+          const state = get();
+          if (state.entries.length === 0) return null;
+          const to = easternDate(now);
+          let from = state.entries[0].date;
+          for (const entry of state.entries) {
+            if (entry.date > from) from = entry.date;
+          }
+          if (to <= from) return null;
+          let data: CatchUpData;
+          try {
+            data = generateCatchUpData(rates, {
+              entries: state.entries,
+              seedNumber: state.seedNumber,
+              from,
+              to,
+            });
+          } catch {
+            // Generation is pure, so nothing was applied. Past the supported
+            // Fed calendar (or any other planning failure) a stale chart
+            // beats a crash — the dashboard still works.
+            return 0;
+          }
+          if (data.entries.length === 0) return 0;
+          set((s) => ({
+            entries: [...s.entries, ...data.entries],
+            auditLog: appendAudit(s.auditLog, [
+              {
+                timestamp: now.toISOString(),
+                actor: "system",
+                kind: "demo",
+                description: `Demo caught up: ${from} → ${to}`,
+              },
+              ...data.auditInputs,
+            ]),
+          }));
+          return data.entries.length;
+        }
+
         return {
           ...EMPTY,
 
@@ -242,41 +305,8 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
           catchUpDemo(rates, actionOptions) {
             const state = get();
             if (state.seededAt === null || state.entries.length === 0) return;
-            const now = actionOptions?.now ?? demoNow(state);
-            const to = easternDate(now);
-            let from = state.entries[0].date;
-            for (const entry of state.entries) {
-              if (entry.date > from) from = entry.date;
-            }
-            if (to <= from) return;
-            let data: CatchUpData;
-            try {
-              data = generateCatchUpData(rates, {
-                entries: state.entries,
-                seedNumber: state.seedNumber,
-                from,
-                to,
-              });
-            } catch {
-              // Generation is pure, so nothing was applied. Past the supported
-              // Fed calendar (or any other planning failure) a stale chart
-              // beats a hydration crash — the dashboard still works.
-              return;
-            }
-            if (data.entries.length > 0) {
-              set((s) => ({
-                entries: [...s.entries, ...data.entries],
-                auditLog: appendAudit(s.auditLog, [
-                  {
-                    timestamp: now.toISOString(),
-                    actor: "system",
-                    kind: "demo",
-                    description: `Demo caught up: ${from} → ${to}`,
-                  },
-                  ...data.auditInputs,
-                ]),
-              }));
-            }
+            const appended = extendActivity(rates, actionOptions?.now ?? demoNow(state));
+            if (appended === null) return; // same-day reload — nothing to do
             // The world also settled and matured what came due while away.
             get().advanceClock(0);
           },
@@ -419,6 +449,16 @@ export function createLedgerStore(options: CreateLedgerStoreOptions = {}) {
             }
 
             return { settledTransferIds, maturedPositionIds };
+          },
+
+          advanceDemo(msDelta, rates) {
+            const state = get();
+            if (state.seededAt === null) {
+              return { settledTransferIds: [], maturedPositionIds: [], activityEntryCount: 0 };
+            }
+            set({ clockOffsetMs: state.clockOffsetMs + Math.max(0, msDelta) });
+            const activityEntryCount = extendActivity(rates, demoNow(get())) ?? 0;
+            return { ...get().advanceClock(0), activityEntryCount };
           },
         };
       },

@@ -70,7 +70,7 @@ export function AsOf({ value, source, prefix = "as of", refreshing, className }:
             className="size-1.5 animate-pulse rounded-full bg-chart-1"
           />
         )}
-        <span className="underline decoration-border decoration-dotted underline-offset-4">
+        <span className="underline decoration-border decoration-dotted underline-offset-4 text-nowrap">
           {prefix} {formatAsOf(value)}
         </span>
       </TooltipTrigger>
