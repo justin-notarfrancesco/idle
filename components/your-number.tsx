@@ -94,7 +94,12 @@ export function YourNumber({
         </div>
       </label>
 
-      <div id="your-number-hint" className="min-h-10 text-sm" aria-live="polite">
+      <div id="your-number-hint" className="min-h-8 text-sm" aria-live="polite">
+        {parsed.state === "empty" && (
+          <p className="text-xs text-muted-foreground">
+            Enter a balance to see a year of forgone yield.
+          </p>
+        )}
         {parsed.state === "invalid" && (
           <p className="text-xs text-muted-foreground">{parsed.hint}</p>
         )}
