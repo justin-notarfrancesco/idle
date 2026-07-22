@@ -142,3 +142,154 @@
     @apply font-sans;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Landing-page motion. Decorative only — the single accent (--chart-1) is the
+   sole color used for movement; money keeps its direction tokens. Every moving
+   part lives inside `@media (prefers-reduced-motion: no-preference)`, so a
+   reader who asks for stillness gets a fully static, fully legible page (the
+   dashboard's a11y-100 bar extends here).
+   ------------------------------------------------------------------------- */
+
+/* Soft aurora behind the hero: two blurred accent blobs that drift. Base state
+   is a still, faint glow; only the drift is motion-gated. */
+.aurora {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 130%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  width: 42rem;
+  height: 42rem;
+  border-radius: 9999px;
+  filter: blur(90px);
+  background: var(--color-chart-1);
+  opacity: 0.16;
+}
+.aurora::before {
+  top: -14rem;
+  left: -6rem;
+}
+.aurora::after {
+  top: -8rem;
+  right: -8rem;
+  opacity: 0.12;
+}
+.dark .aurora::before {
+  opacity: 0.24;
+}
+.dark .aurora::after {
+  opacity: 0.18;
+}
+
+/* A hairline sheen that sweeps across the dashboard preview once on reveal. */
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Scroll-reveal: content is visible by default (no-JS / reduced-motion safe);
+   the client wrapper opts individual sections into the hidden→shown transition
+   only when motion is welcome. */
+.reveal {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aurora::before {
+    animation: aurora-drift-a 22s ease-in-out infinite alternate;
+  }
+  .aurora::after {
+    animation: aurora-drift-b 26s ease-in-out infinite alternate;
+  }
+
+  /* Seamless marquee: the track holds two identical copies, so translating it
+     by exactly -50% loops without a seam. Hovering pauses it. */
+  .marquee-track {
+    animation: marquee 42s linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+
+  .float {
+    animation: float 7s ease-in-out infinite;
+  }
+
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      color-mix(in oklch, var(--color-chart-1) 22%, transparent) 48%,
+      transparent 62%
+    );
+    transform: translateX(-120%);
+    animation: sheen-sweep 6.5s ease-in-out 0.8s infinite;
+  }
+
+  /* Reveal is armed by the client wrapper (data-reveal), which sets the hidden
+     start state after mount so no-JS readers never see hidden content. */
+  [data-reveal="armed"] {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  [data-reveal="in"] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes aurora-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6rem, 2rem, 0) scale(1.15);
+  }
+}
+@keyframes aurora-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-5rem, 3rem, 0) scale(1);
+  }
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes sheen-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  22%,
+  100% {
+    transform: translateX(120%);
+  }
+}
