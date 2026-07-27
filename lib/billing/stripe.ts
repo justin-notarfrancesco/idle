@@ -11,9 +11,20 @@ import "server-only";
 
 import Stripe from "stripe";
 
+/**
+ * True when billing can work end to end. All three secrets are required
+ * together on purpose: a secret key without a webhook secret takes a card
+ * and then never lands the plan, and one without a Price id can't open
+ * Checkout at all. Half-configured billing is worse than none, so the
+ * surfaces say "not configured" instead — the same all-or-nothing rule as
+ * `isBankDataConfigured`.
+ */
 export function isBillingConfigured(): boolean {
-  const key = process.env.STRIPE_SECRET_KEY;
-  return key !== undefined && key !== "";
+  return (
+    (process.env.STRIPE_SECRET_KEY ?? "") !== "" &&
+    (process.env.STRIPE_WEBHOOK_SECRET ?? "") !== "" &&
+    (process.env.STRIPE_PRICE_GROWTH_MONTHLY ?? "") !== ""
+  );
 }
 
 const globalForStripe = globalThis as unknown as { __idleStripe?: Stripe };
