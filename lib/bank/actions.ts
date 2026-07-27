@@ -245,6 +245,12 @@ export async function repairBankItemAction(
 ): Promise<BankActionResult> {
   const caller = await requireBankRole(orgId, "manage_bank_connections", "bank_mutate");
   if (!caller.ok) return err(caller.error);
+  // Without Plaid there is nothing to repair *against*: the lifecycle write
+  // below records a "repaired" audit event attributed to Plaid, and only a
+  // real resync earns it.
+  if (!isBankDataConfigured()) {
+    return err("Bank connections aren't configured in this environment yet.");
+  }
   try {
     const items = await listBankItems(getDb(), orgId);
     const item = items.find((i) => i.id === itemId);
@@ -294,6 +300,13 @@ export async function refreshBankDataAction(
  * (`/item/remove`), then wipe the stored ciphertext and stop syncing. The
  * synced history stays until the org deletes it — the connection is what's
  * revoked, not the record of past balances.
+ *
+ * Deliberately the one bank action with no `isBankDataConfigured` gate.
+ * Revocation must stay reachable even when Plaid keys have gone missing
+ * from an environment that already holds items: the local wipe is what
+ * actually stops the syncing, and a gate here would strand a connection
+ * the org has asked to cut. An unreachable Plaid is caught below and the
+ * revocation lands regardless.
  */
 export async function disconnectBankItemAction(
   orgId: string,
