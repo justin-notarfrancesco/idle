@@ -78,15 +78,36 @@ describe("buildActivityRows", () => {
     const data = seeded();
     const rows = buildActivityRows(data);
     expect(rows).toHaveLength(data.auditLog.length);
-    // Newest first: seq strictly decreasing.
+    // Newest first: timestamps never increase, seq breaks ties.
     for (let i = 1; i < rows.length; i++) {
-      expect(rows[i].seq).toBeLessThan(rows[i - 1].seq);
+      const [prev, row] = [rows[i - 1], rows[i]];
+      expect(row.timestamp <= prev.timestamp).toBe(true);
+      if (row.timestamp === prev.timestamp) expect(row.seq).toBeLessThan(prev.seq);
     }
     // Every journal_entry event resolved its entry.
     for (const row of rows) {
       if (row.kind === "journal_entry") expect(row.entry).toBeDefined();
       if (row.kind === "transfer_transition") expect(row.transfer).toBeDefined();
     }
+  });
+
+  it("orders by when events happened, not when they were recorded", () => {
+    // A catch-up writes the days' activity first, then what came due while
+    // away — so a Sep 7 maturity lands in the log after an Oct 5 bill.
+    const rows = buildActivityRows({
+      auditLog: [
+        event({ seq: 0, timestamp: "2026-10-05T14:00:00.000Z", description: "oct 5 bill" }),
+        event({ seq: 1, timestamp: "2026-09-07T13:05:00.000Z", description: "sep 7 maturity" }),
+        event({ seq: 2, timestamp: "2026-10-05T14:00:00.000Z", description: "oct 5 tie" }),
+      ],
+      entries: [],
+      transfers: {},
+    });
+    expect(rows.map((row) => row.description)).toEqual([
+      "oct 5 tie",
+      "oct 5 bill",
+      "sep 7 maturity",
+    ]);
   });
 
   it("keeps events whose reference no longer resolves", () => {
