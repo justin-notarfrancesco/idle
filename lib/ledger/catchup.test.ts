@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StateStorage } from "zustand/middleware";
 import { deriveBalances } from "./accounts";
 import { generateCatchUpData } from "./catchup";
@@ -35,6 +35,17 @@ const RATES: SeedRates = {
 /** The demo's original seed day and a return visit five weeks later. */
 const END = "2026-07-09";
 const RETURN = easternInstant("2026-08-14", "12:00");
+
+// catchUpDemo honours its `now`, but the advanceClock(0) it runs afterwards
+// reads the real clock. Pin that clock to the return visit so seeded bills
+// maturing after it (e.g. tb:seed:3 on 2026-08-26) don't mature mid-test.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(RETURN);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function memoryStorage(): StateStorage {
   const data = new Map<string, string>();
@@ -132,6 +143,7 @@ describe("catchUpDemo", () => {
     empty.getState().catchUpDemo(RATES, { now: RETURN });
     expect(empty.getState().entries).toHaveLength(0);
 
+    vi.setSystemTime(easternInstant(END, "12:00"));
     const fresh = seededStore();
     const before = fresh.getState().entries;
     fresh.getState().catchUpDemo(RATES, { now: easternInstant(END, "12:00") });
