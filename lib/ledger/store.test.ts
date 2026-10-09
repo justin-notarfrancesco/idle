@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StateStorage } from "zustand/middleware";
 import { buildActivityRows } from "@/lib/analysis/activity";
 import { easternInstant } from "./calendar";
@@ -40,6 +40,16 @@ const RATES: SeedRates = {
 const END = "2026-07-09";
 // The first business day after END — when the demo user acts.
 const TODAY = "2026-07-10";
+
+// advanceClock and demoNow read the real clock. Pin it to TODAY so the seeded
+// bills (e.g. tb:seed:3, maturing 2026-08-26) aren't already due in real time.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(easternInstant(TODAY, "09:00"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function memoryStorage(): StateStorage & { readonly data: Map<string, string> } {
   const data = new Map<string, string>();
