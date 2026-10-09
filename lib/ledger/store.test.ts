@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StateStorage } from "zustand/middleware";
+import { buildActivityRows } from "@/lib/analysis/activity";
 import { easternInstant } from "./calendar";
 import { entriesBalance } from "./journal";
 import type { SeedRates } from "./seed";
@@ -433,6 +434,35 @@ describe("advanceDemo", () => {
     const settledAt = log.findIndex((e) => new RegExp(`${id}.*settled`).test(e.description));
     expect(caughtUp).toBeGreaterThanOrEqual(0);
     expect(settledAt).toBeGreaterThan(caughtUp);
+  });
+
+  it("a maturity caught up late still reads in date order in the activity feed", () => {
+    const store = seededStore();
+    const id = processingBillTransfer(store);
+    const expected = store.getState().transfers[id].expectedSettlementDate!;
+    // 4-week bill: it matures inside the jump, with weeks of activity after.
+    store.getState().advanceDemo(msUntilEndOf(store, expected) + 40 * DAY, RATES);
+
+    const state = store.getState();
+    const matureId = `je:tb:${id}:mature`;
+    const maturity = state.entries.find((e) => e.id === matureId)!;
+    expect(maturity).toBeDefined();
+    // The scenario under test: a later-dated entry was logged *before* the
+    // maturity, because catch-up writes the days' activity first.
+    const logIndex = (entryId: string) =>
+      state.auditLog.findIndex((e) => e.refId === entryId);
+    const laterEntry = state.entries.find(
+      (e) => e.date > maturity.date && logIndex(e.id) < logIndex(matureId),
+    );
+    expect(laterEntry).toBeDefined();
+
+    // The feed puts the later-dated entry above the maturity anyway.
+    const rows = buildActivityRows(state);
+    const rowIndex = (entryId: string) => rows.findIndex((r) => r.entry?.id === entryId);
+    expect(rowIndex(laterEntry!.id)).toBeLessThan(rowIndex(matureId));
+    // And no journal row sits above a row with a later posting date.
+    const dates = rows.filter((r) => r.entry !== undefined).map((r) => r.date);
+    expect(dates).toEqual([...dates].sort().reverse());
   });
 
   it("moves the clock like advanceClock: forward only, never backward", () => {

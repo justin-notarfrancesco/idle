@@ -82,8 +82,9 @@ function netEffect(entry: JournalEntry): {
 
 /**
  * Join the audit log to the entries and transfers it references, newest
- * first. Events referencing records that no longer resolve still appear —
- * an audit trail that silently drops lines isn't one.
+ * first by event timestamp (log seq breaks ties). Events referencing
+ * records that no longer resolve still appear — an audit trail that
+ * silently drops lines isn't one.
  */
 export function buildActivityRows(state: {
   readonly auditLog: readonly AuditEvent[];
@@ -122,8 +123,13 @@ export function buildActivityRows(state: {
     }
     rows.push({ ...base, accountIds: [] });
   }
-  // Newest first — an activity feed reads backwards.
-  return rows.reverse();
+  // Newest first by when it happened, not when it was recorded: a catch-up
+  // appends what came due while away *after* the days' activity, so log
+  // order can run a Sep 7 maturity above an Oct 5 bill. Timestamps are all
+  // `toISOString()` UTC, so string order is time order; seq breaks ties.
+  return rows.sort(
+    (a, b) => b.timestamp.localeCompare(a.timestamp) || b.seq - a.seq,
+  );
 }
 
 // ---------------------------------------------------------------------------
