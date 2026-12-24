@@ -2,7 +2,7 @@
 
 /**
  * "What's YOUR number?" — the share hook. Type a cash balance, see what it
- * forgoes in a year at live 13-week bill rates, copy a link that reproduces
+ * forgoes in a year at the latest 13-week bill rate, copy a link that reproduces
  * the figure (the balance rides in the URL; the /share page re-derives the
  * number at current rates and carries the OG image).
  *
@@ -14,6 +14,7 @@
 
 import { useMemo, useState } from "react";
 import { CheckIcon, LinkIcon } from "lucide-react";
+import { formatAsOf } from "@/components/as-of";
 import { MoneyText } from "@/components/money-text";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,9 +45,12 @@ function parseBalance(input: string): Parsed {
 
 export function YourNumber({
   bill,
+  stale = false,
   initialInput = "",
 }: {
   bill: BillYield;
+  /** The auction behind `bill` is out of date: show when it was held. */
+  stale?: boolean;
   /** Prefill (the /share page passes the balance from the URL). */
   initialInput?: string;
 }) {
@@ -110,7 +114,8 @@ export function YourNumber({
               <MoneyText cents={lostCents} />
             </strong>{" "}
             <span className="text-muted-foreground">
-              a year at {bill.beyPct}% (13-week T-bills) vs {CHECKING_APY_PCT}%
+              a year at {bill.beyPct}% (13-week T-bills
+              {stale && `, out of date: ${formatAsOf(bill.asOf)} auction`}) vs {CHECKING_APY_PCT}%
               checking
             </span>
           </p>

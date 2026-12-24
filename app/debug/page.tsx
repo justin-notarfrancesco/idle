@@ -1,4 +1,5 @@
 import { LedgerDebug } from "@/components/ledger-debug";
+import { RatesProvider } from "@/components/rates-provider";
 import { getRatesBundle } from "@/lib/rates";
 
 /**
@@ -8,13 +9,9 @@ import { getRatesBundle } from "@/lib/rates";
  * T-bill purchases and money-market dividends from it.
  */
 export default async function DebugPage() {
-  const rates = await getRatesBundle();
   return (
-    <LedgerDebug
-      rates={{
-        auctions: rates.auctions,
-        moneyMarketRatePct: rates.policy.sofr.value,
-      }}
-    />
+    <RatesProvider initial={await getRatesBundle()}>
+      <LedgerDebug />
+    </RatesProvider>
   );
 }

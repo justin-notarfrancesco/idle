@@ -18,7 +18,7 @@ import { SALES_EMAIL } from "@/lib/billing";
 export const metadata: Metadata = {
   title: "About · Idle",
   description:
-    "Idle's thesis: startup treasuries hold idle cash losing real yield. Idle quantifies it today — live rates, real balances read-only via Plaid — and will automate it through licensed partners.",
+    "Idle's thesis: startup treasuries hold idle cash losing real yield. Idle quantifies it today — real rates, real balances read-only via Plaid — and will automate it through licensed partners.",
 };
 
 export default function AboutPage() {
@@ -86,7 +86,7 @@ export default function AboutPage() {
           <p className="text-sm text-muted-foreground">
             We keep one version of the truth, everywhere:{" "}
             <b className="text-foreground">live today</b> — the full
-            interactive demo on a sample company, live market data, real
+            interactive demo on a sample company, real market data, real
             workspaces with organizations, roles, and an audit log, and
             read-only bank connections (Plaid sandbox, labeled as such)
             feeding yield-lost analytics on actual balances.{" "}

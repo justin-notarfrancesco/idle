@@ -26,7 +26,7 @@ export function SiteFooter() {
     >
       <p className="mx-auto max-w-5xl">
         Idle builds treasury automation for startups. This site runs Idle&apos;s
-        interactive demo — a sample ledger priced from live public rate data.
+        interactive demo — a sample ledger priced from real public rate data.
         Nothing here moves real money, and nothing here is investment advice.
         Not affiliated with or endorsed by any institution mentioned.{" "}
         <TrackedLink

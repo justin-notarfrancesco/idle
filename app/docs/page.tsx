@@ -141,11 +141,11 @@ export default function DocsPage() {
             <p>
               The fastest way to understand Idle is the demo — no account, no
               card, nothing to install. It is the full product on a simulated
-              ledger, priced from live FRED and U.S. Treasury rates:
+              ledger, priced from real FRED and U.S. Treasury rates:
             </p>
             <ul className="flex list-disc flex-col gap-1.5 pl-5">
               <li>
-                <b className="text-foreground">See live rates</b> — SOFR, the
+                <b className="text-foreground">See real rates</b> — SOFR, the
                 effective fed funds rate, T-bill auction results by CUSIP, and
                 the daily yield curve, each with its own &ldquo;as of&rdquo;
                 date.
@@ -191,7 +191,7 @@ export default function DocsPage() {
                 public rates.
               </StatusItem>
               <StatusItem live>
-                <b className="text-foreground">Live market data</b> — SOFR and
+                <b className="text-foreground">Real market data</b> — SOFR and
                 the effective fed funds rate from FRED; T-bill auctions and
                 the daily par yield curve from the U.S. Treasury; degrading to
                 a labeled snapshot if an upstream is down.
@@ -259,7 +259,7 @@ export default function DocsPage() {
                   <tr className="border-b">
                     <td>
                       T-bill auction results (discount + investment rates, by
-                      CUSIP), from Treasury FiscalData
+                      CUSIP), from Treasury FiscalData and TreasuryDirect
                     </td>
                     <td>
                       The double-entry ledger: ~6 months of deterministic

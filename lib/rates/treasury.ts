@@ -1,19 +1,33 @@
 /**
  * U.S. Treasury clients — no API key required.
  *
- * Two feeds, one module (they are the same publisher):
+ * Three feeds, one module (they are the same publisher):
  * - Bill auction results: FiscalData `auctions_query`
  *   https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/
+ * - Bill auction results again: TreasuryDirect `TA_WS/securities/auctioned`
+ *   https://www.treasurydirect.gov/webapis/webapisecurities.htm
+ *   FiscalData stopped publishing results in October 2026 while still
+ *   answering 200, so both are read and the newer result wins per term.
  * - Daily par yield curve: home.treasury.gov daily rates CSV (the par curve
  *   is *not* a FiscalData dataset; this is Treasury's keyless feed for it)
  *   https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics
  */
 
-import { fiscalAuctionsResponseSchema, normalizeRate } from "./schemas";
+import {
+  fiscalAuctionsResponseSchema,
+  isoDateSchema,
+  normalizeRate,
+  treasuryDirectResponseSchema,
+} from "./schemas";
 import { BILL_TERMS, type BillAuction, type BillTerm, type YieldCurve, type YieldCurvePoint } from "./types";
 
 const AUCTIONS_URL =
   "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/auctions_query";
+
+const TREASURY_DIRECT_URL = "https://www.treasurydirect.gov/TA_WS/securities/auctioned";
+
+/** Look-back that always holds a 52-week result (every 4 weeks), holidays included. */
+const TREASURY_DIRECT_DAYS = 45;
 
 const YIELD_CURVE_CSV_BASE =
   "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv";
@@ -21,8 +35,8 @@ const YIELD_CURVE_CSV_BASE =
 /** FiscalData writes the literal string "null" for fields with no value. */
 const FISCAL_NULL = "null";
 
-/** FiscalData's spelling of each term we track. */
-const FISCAL_TERM_LABELS: Readonly<Record<string, BillTerm>> = {
+/** Treasury's spelling of each term we track (both feeds agree). */
+const TERM_LABELS: Readonly<Record<string, BillTerm>> = {
   "4-Week": "4-week",
   "8-Week": "8-week",
   "13-Week": "13-week",
@@ -80,7 +94,7 @@ export async function fetchRecentBillAuctions({
   // Rows arrive newest-first, so the first result per term is the latest.
   const latestByTerm = new Map<BillTerm, BillAuction>();
   for (const row of parsed.data) {
-    const term = FISCAL_TERM_LABELS[row.security_term];
+    const term = TERM_LABELS[row.security_term];
     if (
       term === undefined ||
       latestByTerm.has(term) ||
@@ -105,6 +119,82 @@ export async function fetchRecentBillAuctions({
     throw new TreasuryError("FiscalData auctions: no resulted bill auctions in response");
   }
   return auctions;
+}
+
+/**
+ * The same results from TreasuryDirect. A row is used only when it carries
+ * every field: nothing is derived, and an issue date never stands in for a
+ * missing auction date. Field mapping is pinned against FiscalData's own
+ * figures for the same auctions in treasury.test.ts.
+ */
+export async function fetchTreasuryDirectBillAuctions({
+  fetchImpl = fetch,
+  now = () => new Date(),
+}: TreasuryClientOptions = {}): Promise<BillAuction[]> {
+  const today = now().toISOString().slice(0, 10);
+  const url = new URL(TREASURY_DIRECT_URL);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("type", "Bill");
+  url.searchParams.set("days", String(TREASURY_DIRECT_DAYS));
+
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new TreasuryError(`TreasuryDirect auctions: HTTP ${response.status}`);
+  }
+
+  const auctions: BillAuction[] = [];
+  for (const row of treasuryDirectResponseSchema.parse(await response.json())) {
+    const term = TERM_LABELS[row.securityTerm];
+    if (
+      term === undefined ||
+      row.type !== "Bill" ||
+      row.cashManagementBill === "Yes" ||
+      row.competitiveBidExpression !== "Rate" ||
+      !row.competitiveAuctionCloseDate ||
+      !row.issueDate ||
+      !row.maturityDate ||
+      !row.highRate ||
+      !row.investmentRate
+    ) {
+      continue;
+    }
+    const asOf = calendarDate(row.competitiveAuctionCloseDate);
+    if (asOf > today) continue;
+    auctions.push({
+      term,
+      cusip: row.cusip,
+      asOf,
+      issueDate: calendarDate(row.issueDate),
+      maturityDate: calendarDate(row.maturityDate),
+      highRate: normalizeRate(row.highRate),
+      investmentRate: normalizeRate(row.investmentRate),
+    });
+  }
+  const latest = newestPerTerm(auctions);
+  if (latest.length === 0) {
+    throw new TreasuryError("TreasuryDirect auctions: no resulted bill auctions in response");
+  }
+  return latest;
+}
+
+/** `"2026-12-21T00:00:00"` → `"2026-12-21"`. */
+function calendarDate(value: string): string {
+  return isoDateSchema.parse(value.slice(0, 10));
+}
+
+/**
+ * The newest auction for each term across any number of sources, in
+ * {@link BILL_TERMS} order. On a tie the earlier list wins.
+ */
+export function newestPerTerm(...sources: readonly (readonly BillAuction[])[]): BillAuction[] {
+  const latest = new Map<BillTerm, BillAuction>();
+  for (const auction of sources.flat()) {
+    const current = latest.get(auction.term);
+    if (current === undefined || auction.asOf > current.asOf) {
+      latest.set(auction.term, auction);
+    }
+  }
+  return BILL_TERMS.flatMap((term) => latest.get(term) ?? []);
 }
 
 /**

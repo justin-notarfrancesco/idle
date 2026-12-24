@@ -22,6 +22,7 @@ import { useLedger } from "@/components/use-ledger";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSeedRates } from "@/components/rates-provider";
 import {
   activityActors,
   activityCsv,
@@ -35,7 +36,6 @@ import {
   INTERNAL_ACCOUNT_IDS,
   isInternalAccountId,
   type AuditKind,
-  type SeedRates,
 } from "@/lib/ledger";
 
 const KINDS: readonly AuditKind[] = ["journal_entry", "transfer_transition", "demo"];
@@ -74,7 +74,8 @@ function serializeFilter(filter: ActivityFilter): string {
 const CONTROL_CLASS =
   "h-8 rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50";
 
-export function ActivityView({ rates }: { rates: SeedRates }) {
+export function ActivityView() {
+  const rates = useSeedRates();
   const { state, ready, health, recover } = useLedger(rates);
   const searchParams = useSearchParams();
   const filter = useMemo(() => parseActivityFilter(searchParams), [searchParams]);

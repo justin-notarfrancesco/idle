@@ -44,12 +44,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDemoNow } from "@/components/use-demo-clock";
 import { useLedger } from "@/components/use-ledger";
+import { useSeedRates } from "@/components/rates-provider";
 import {
   ACCOUNTS,
   demoNow,
   requiresSecondApprover,
   useLedgerStore,
-  type SeedRates,
   type Transfer,
   type TransferError,
   type TransferResult,
@@ -156,7 +156,8 @@ function subscribeNever(): () => void {
   return () => {};
 }
 
-export function TransfersView({ rates }: { rates: SeedRates }) {
+export function TransfersView() {
+  const rates = useSeedRates();
   const { state, ready, health, recover } = useLedger(rates);
   const persona = usePersona();
   const now = useDemoNow(ready);

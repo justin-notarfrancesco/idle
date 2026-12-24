@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The self-guiding 3-step tour: see live rates → build a ladder → approve
+ * The self-guiding 3-step tour: see real rates → build a ladder → approve
  * and settle. A slim strip under the top bar on every app page; steps check
  * themselves off as their page is visited (or their link is clicked, for
  * the in-page ladder anchor), and dismissal is permanent.
@@ -32,7 +32,7 @@ const STEPS: readonly {
   /** Marks the step done when the pathname lands here (ladder is click-only). */
   path?: string;
 }[] = [
-  { id: "rates", label: "See live rates", href: "/treasury", path: "/treasury" },
+  { id: "rates", label: "See real rates", href: "/treasury", path: "/treasury" },
   { id: "ladder", label: "Build a T-bill ladder", href: "/treasury#ladder" },
   { id: "settle", label: "Approve and settle", href: "/transfers", path: "/transfers" },
 ];

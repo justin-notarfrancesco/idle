@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   ),
   title: "Idle",
   description:
-    "Treasury automation for startups — live market rates, T-bill ladders, and transfer controls. Try the interactive demo.",
+    "Treasury automation for startups — real market rates, T-bill ladders, and transfer controls. Try the interactive demo.",
 };
 
 /**

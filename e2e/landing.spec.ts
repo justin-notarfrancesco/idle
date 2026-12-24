@@ -6,10 +6,10 @@ test("landing page tells the whole story on one screen", async ({ page }) => {
   // The pitch, the demo notice, and both doors: try it or join the waitlist.
   await expect(
     page.getByRole("heading", {
-      name: "Your startup's idle cash, at live market rates",
+      name: "Your startup's idle cash, at real market rates",
     }),
   ).toBeVisible();
-  await expect(page.getByText("Demo — simulated ledger, live market rates")).toBeVisible();
+  await expect(page.getByText("Demo — simulated ledger, real market rates")).toBeVisible();
   await expect(page.getByTestId("open-demo")).toBeVisible();
   await expect(page.getByTestId("join-waitlist")).toHaveAttribute("href", "/waitlist");
   await expect(page.getByRole("link", { name: /Read how it's built/ })).toHaveAttribute(
@@ -35,7 +35,7 @@ test("Try the live demo lands on the dashboard with the 3-step tour", async ({ p
   // The tour lists its three stops.
   const tour = page.getByTestId("demo-tour");
   await expect(tour).toBeVisible();
-  await expect(tour).toContainText("See live rates");
+  await expect(tour).toContainText("See real rates");
   await expect(tour).toContainText("Build a T-bill ladder");
   await expect(tour).toContainText("Approve and settle");
 

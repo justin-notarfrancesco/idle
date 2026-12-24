@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useSeedRates } from "@/components/rates-provider";
 import {
   ACCOUNTS,
   INTERNAL_ACCOUNT_IDS,
@@ -17,7 +18,6 @@ import {
   selectTreasuryValue,
   tbillValueOn,
   useLedgerStore,
-  type SeedRates,
   type TransferResult,
 } from "@/lib/ledger";
 import { formatCents } from "@/lib/money";
@@ -30,7 +30,8 @@ function dumpJson(value: unknown): string {
   );
 }
 
-export function LedgerDebug({ rates }: { rates: SeedRates }) {
+export function LedgerDebug() {
+  const rates = useSeedRates();
   const state = useLedgerStore();
   const [lastError, setLastError] = useState<string | null>(null);
 

@@ -4,10 +4,15 @@ import {
   TreasuryError,
   fetchParYieldCurve,
   fetchRecentBillAuctions,
+  fetchTreasuryDirectBillAuctions,
+  newestPerTerm,
   parseYieldCurveCsv,
 } from "./treasury";
-import { BILL_TERMS } from "./types";
+import { BILL_TERMS, type BillAuction } from "./types";
+import { thirteenWeekBillYield } from "@/lib/analysis";
 import auctionsFixture from "./__fixtures__/treasury-bill-auctions.json";
+import staleFiscalFixture from "./__fixtures__/treasury-bill-auctions-stale-2026-12.json";
+import treasuryDirectFixture from "./__fixtures__/treasurydirect-bill-auctions-2026-12.json";
 
 // Real FiscalData auctions_query response captured 2026-07-09. Its first row
 // is a genuine announced-only auction whose rate fields are the literal
@@ -78,6 +83,116 @@ describe("fetchRecentBillAuctions", () => {
     await expect(
       fetchRecentBillAuctions({ fetchImpl: respond(onlyNulls), now: NOW }),
     ).rejects.toThrow(TreasuryError);
+  });
+});
+
+// Real responses from both feeds captured 2026-12-24 (TreasuryDirect trimmed
+// to the fields we read plus price and day count), when FiscalData's newest
+// result was ten weeks old and TreasuryDirect's was from the day before.
+describe("fetchTreasuryDirectBillAuctions", () => {
+  const DEC_24 = () => new Date("2026-12-24T12:00:00Z");
+  const respond = (body: unknown): typeof fetch =>
+    async () => new Response(JSON.stringify(body), { status: 200 });
+  const row = treasuryDirectFixture.find(
+    (r) => r.cusip === "912797WL7" && r.issueDate.startsWith("2026-12-24"),
+  )!;
+
+  it("maps the newest result per term, with the auction date as asOf", async () => {
+    const auctions = await fetchTreasuryDirectBillAuctions({
+      fetchImpl: respond(treasuryDirectFixture),
+      now: DEC_24,
+    });
+    expect(auctions.map((a) => a.term)).toEqual([...BILL_TERMS]);
+    expect(auctions.find((a) => a.term === "13-week")).toEqual({
+      term: "13-week",
+      cusip: "912797WL7",
+      asOf: "2026-12-21",
+      issueDate: "2026-12-24",
+      maturityDate: "2027-03-25",
+      highRate: "4.345",
+      investmentRate: "4.454",
+    });
+    // The yield the UI derives reproduces the one Treasury published.
+    expect(thirteenWeekBillYield(auctions).beyPct).toBe("4.454");
+  });
+
+  it("agrees with FiscalData on every auction both feeds published", () => {
+    const direct = new Map(
+      treasuryDirectFixture.map((r) => [`${r.cusip} ${r.issueDate.slice(0, 10)}`, r]),
+    );
+    const shared = staleFiscalFixture.data.flatMap((fiscal) => {
+      const match = direct.get(`${fiscal.cusip} ${fiscal.issue_date}`);
+      return match !== undefined && fiscal.high_discnt_rate !== "null" ? [[fiscal, match] as const] : [];
+    });
+    expect(shared.length).toBeGreaterThanOrEqual(10);
+    for (const [fiscal, match] of shared) {
+      expect(match.securityTerm).toBe(fiscal.security_term);
+      expect(match.competitiveAuctionCloseDate.slice(0, 10)).toBe(fiscal.auction_date);
+      expect(match.highRate).toBe(fiscal.high_discnt_rate.slice(0, 5));
+      expect(match.investmentRate).toBe(fiscal.high_investment_rate.slice(0, 5));
+    }
+  });
+
+  it("highRate is the bank-discount rate: it reproduces every published price", () => {
+    for (const r of treasuryDirectFixture) {
+      // price = 100 − rate × days / 360, in exact micro-dollars per $100.
+      const milliPct = BigInt(r.highRate.replace(".", ""));
+      const discount = milliPct * BigInt(r.daysIssueToMaturity) * 1000n;
+      const micros = (100_000_000n * 360n - discount + 180n) / 360n;
+      expect(micros).toBe(BigInt(r.highPrice.replace(".", "")));
+    }
+  });
+
+  it("skips rows with any missing field instead of filling the gap", async () => {
+    const older = treasuryDirectFixture.find(
+      (r) => r.securityTerm === "13-Week" && r.issueDate.startsWith("2026-12-17"),
+    )!;
+    for (const gap of [
+      { highRate: "" },
+      { investmentRate: null },
+      { competitiveAuctionCloseDate: "" },
+      { issueDate: null },
+      { maturityDate: "" },
+      { competitiveBidExpression: "Discount Margin" },
+      { cashManagementBill: "Yes" },
+      { type: "Note" },
+      { securityTerm: "6-Week" },
+      { competitiveAuctionCloseDate: "2026-12-28T00:00:00" }, // not held yet
+    ]) {
+      const [auction] = await fetchTreasuryDirectBillAuctions({
+        fetchImpl: respond([{ ...row, ...gap }, older]),
+        now: DEC_24,
+      });
+      expect(auction.cusip).toBe(older.cusip);
+    }
+  });
+
+  it("throws on HTTP errors and when nothing has resulted", async () => {
+    const down: typeof fetch = async () => new Response("down", { status: 503 });
+    await expect(
+      fetchTreasuryDirectBillAuctions({ fetchImpl: down, now: DEC_24 }),
+    ).rejects.toThrow(TreasuryError);
+    await expect(
+      fetchTreasuryDirectBillAuctions({ fetchImpl: respond([]), now: DEC_24 }),
+    ).rejects.toThrow(TreasuryError);
+  });
+});
+
+describe("newestPerTerm", () => {
+  const auction = (term: BillAuction["term"], asOf: string, cusip: string): BillAuction => ({
+    term,
+    cusip,
+    asOf,
+    issueDate: asOf,
+    maturityDate: asOf,
+    highRate: "4",
+    investmentRate: "4.1",
+  });
+
+  it("chooses per term, not per source, and keeps the first on a tie", () => {
+    const a = [auction("26-week", "2026-12-21", "A26"), auction("4-week", "2026-12-10", "A4"), auction("8-week", "2026-12-17", "A8")];
+    const b = [auction("4-week", "2026-12-17", "B4"), auction("26-week", "2026-12-14", "B26"), auction("8-week", "2026-12-17", "B8")];
+    expect(newestPerTerm(a, b).map((x) => x.cusip)).toEqual(["B4", "A8", "A26"]);
   });
 });
 

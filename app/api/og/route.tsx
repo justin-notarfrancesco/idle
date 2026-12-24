@@ -2,11 +2,11 @@ import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { CHECKING_APY_PCT, annualizedYieldLost, thirteenWeekBillYield } from "@/lib/analysis";
 import { formatMoney, money, moneyFromString } from "@/lib/money";
-import { getRatesBundle } from "@/lib/rates";
+import { getCurrentRatesBundle } from "@/lib/rates";
 
 /**
  * Open Graph image for shared yield-lost figures: /api/og?balance=2500000.00
- * renders "what that balance forgoes in a year" at the cached live rates.
+ * renders "what that balance forgoes in a year" at the latest cached rates.
  *
  * The balance is parsed by the same Money constructor as everything else;
  * anything unparseable (or non-positive) falls back to the $2,000,000
@@ -33,7 +33,7 @@ function wholeDollars(cents: bigint): string {
 
 export async function GET(request: NextRequest): Promise<Response> {
   const balanceCents = balanceFromQuery(request.nextUrl.searchParams.get("balance"));
-  const rates = await getRatesBundle();
+  const rates = await getCurrentRatesBundle();
   const bill = thirteenWeekBillYield(rates.auctions);
   const lostCents = annualizedYieldLost(balanceCents, {
     billYieldPct: bill.beyPct,
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         </div>
 
         <div style={{ display: "flex", fontSize: 24, color: "#71717a" }}>
-          {`${bill.beyPct}% bond-equivalent yield, ${bill.asOf} auction · vs ${CHECKING_APY_PCT}% checking · what's YOUR number?`}
+          {`${bill.beyPct}% bond-equivalent yield, ${bill.asOf} auction${rates.stale.includes("13-week") ? " (out of date)" : ""} · vs ${CHECKING_APY_PCT}% checking · what's YOUR number?`}
         </div>
       </div>
     ),

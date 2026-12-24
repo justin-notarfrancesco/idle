@@ -1,18 +1,15 @@
 "use client";
 
 /**
- * Degraded-mode honesty: when every upstream rate source failed and the app
- * is serving the bundled snapshot, say so in one persistent line under the
- * top bar. `"mixed"` (some sources live, some snapshot) stays quiet here —
- * each figure already carries its own "as of" stamp; a page-wide banner is
- * reserved for the everything-is-down case.
+ * Degraded-mode honesty: when no rate on the page is current — every source
+ * failed and the app is serving the bundled snapshot, or every source answered
+ * with old data — say so in one persistent line under the top bar. `"mixed"`
+ * stays quiet here — each figure already carries its own "as of" stamp; a
+ * page-wide banner is reserved for the nothing-is-current case.
  */
 
 import { CloudOffIcon } from "lucide-react";
-import {
-  useRatesFreshness,
-  type RatesFreshness,
-} from "@/components/use-rates-freshness";
+import { useRates } from "@/components/rates-provider";
 
 function snapshotDate(iso: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -22,9 +19,9 @@ function snapshotDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function SnapshotBanner({ initial }: { initial: RatesFreshness }) {
-  const { freshness } = useRatesFreshness(initial);
-  if (freshness.source !== "snapshot") return null;
+export function SnapshotBanner() {
+  const { bundle } = useRates();
+  if (bundle.source !== "snapshot" && bundle.source !== "stale") return null;
   return (
     <div
       role="status"
@@ -33,9 +30,10 @@ export function SnapshotBanner({ initial }: { initial: RatesFreshness }) {
     >
       <CloudOffIcon className="size-3.5 shrink-0" aria-hidden="true" />
       <span>
-        Live rate sources are unreachable — figures come from a bundled
-        snapshot captured {snapshotDate(freshness.fetchedAt)}. The simulation
-        still works; yields may be stale.
+        {bundle.source === "snapshot"
+          ? `Live rate sources are unreachable — figures come from a bundled snapshot captured ${snapshotDate(bundle.fetchedAt)}.`
+          : "Rate sources have stopped publishing new data — every figure is out of date."}{" "}
+        The simulation still works; yields may be stale.
       </span>
     </div>
   );

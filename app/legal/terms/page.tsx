@@ -53,7 +53,7 @@ export default function TermsPage() {
         <p>
           The Meridian Robotics demo is free, requires no account, and runs
           entirely on simulated data: a sample company with a deterministic
-          ledger seeded in your browser, priced from live public market
+          ledger seeded in your browser, priced from real public market
           rates. Its transfers, accounts, and T-bill positions are
           simulations; no real accounts exist and nothing in the demo moves
           real money. Demo state lives in your browser&apos;s local storage

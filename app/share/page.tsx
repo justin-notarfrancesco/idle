@@ -13,13 +13,13 @@ import {
   thirteenWeekBillYield,
 } from "@/lib/analysis";
 import { moneyFromString, toDecimalString, type Money } from "@/lib/money";
-import { getRatesBundle } from "@/lib/rates";
+import { getCurrentRatesBundle } from "@/lib/rates";
 
 /**
  * The public landing for shared yield-lost figures — no app shell, one
  * number. `?balance=2500000.00` is parsed by the Money constructor (garbage
  * degrades to the interactive widget with nothing prefilled) and the figure
- * is re-derived from the live cached rates, so an old link always shows
+ * is re-derived from the cached rates, so an old link always shows
  * today's cost, not a stale screenshot. The OG image for the unfurl comes
  * from /api/og with the same balance.
  *
@@ -51,7 +51,7 @@ export async function generateMetadata({
   return {
     title: "What's your number? · Idle",
     description:
-      "What idle checking cash forgoes in a year vs 13-week Treasury bills, at live rates.",
+      "What idle checking cash forgoes in a year vs 13-week Treasury bills, at real rates.",
     openGraph: {
       images: [{ url: `/api/og?${og.toString()}`, width: 1200, height: 630 }],
     },
@@ -84,7 +84,7 @@ export default function SharePage({
           >
             See the full demo dashboard
           </Link>
-          {" "}— simulated ledger, live market rates.
+          {" "}— simulated ledger, real market rates.
         </p>
       </main>
       <SiteFooter />
@@ -94,8 +94,9 @@ export default function SharePage({
 
 async function ShareContent({ searchParams }: { searchParams: SearchParams }) {
   const shared = parseShared((await searchParams).balance);
-  const rates = await getRatesBundle();
+  const rates = await getCurrentRatesBundle();
   const bill = thirteenWeekBillYield(rates.auctions);
+  const billStale = rates.stale.includes("13-week");
   const sharedLostCents =
     shared === null
       ? null
@@ -119,9 +120,10 @@ async function ShareContent({ searchParams }: { searchParams: SearchParams }) {
             <MoneyText cents={sharedLostCents} />
           </p>
           <p className="text-sm text-muted-foreground">
-            a year at {bill.beyPct}% (13-week T-bill, {bill.asOf} auction) vs{" "}
-            {CHECKING_APY_PCT}% checking — computed at live rates, not when the
-            link was made.
+            a year at {bill.beyPct}% (13-week T-bill, {bill.asOf} auction
+            {billStale && ", out of date"}) vs {CHECKING_APY_PCT}% checking —
+            computed from the latest auction we have, not when the link was
+            made.
           </p>
         </section>
       ) : (
@@ -131,7 +133,7 @@ async function ShareContent({ searchParams }: { searchParams: SearchParams }) {
           </h1>
           <p className="text-sm text-muted-foreground">
             Cash parked in a 0.01% checking account has a price. See what
-            yours forgoes in a year at live Treasury bill rates.
+            yours forgoes in a year at real Treasury bill rates.
           </p>
         </section>
       )}
@@ -140,6 +142,7 @@ async function ShareContent({ searchParams }: { searchParams: SearchParams }) {
         <CardContent>
           <YourNumber
             bill={bill}
+            stale={billStale}
             initialInput={shared === null ? "" : toDecimalString(shared)}
           />
         </CardContent>

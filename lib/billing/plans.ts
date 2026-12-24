@@ -140,7 +140,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       "The Meridian Robotics sandbox — the whole product on a sample company. No account, no card.",
     features: [
       { label: "Full interactive product demo", status: "live" },
-      { label: "Live FRED and U.S. Treasury rates", status: "live" },
+      { label: "Real FRED and U.S. Treasury rates", status: "live" },
       { label: "T-bill ladders and transfer controls on sample data", status: "live" },
       { label: "Yield-lost math on any balance you type", status: "live" },
     ],

@@ -15,7 +15,7 @@ import { idleCashInsights } from "@/lib/bank";
 import { getBankDataForOrg } from "@/lib/bank/server";
 import { getEntitlementsForOrg } from "@/lib/billing/server";
 import { getOrgContext } from "@/lib/orgs/server";
-import { getRatesBundle } from "@/lib/rates";
+import { getCurrentRatesBundle } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Treasury · Idle" };
@@ -36,7 +36,7 @@ export default async function WorkspaceTreasuryPage() {
     <header className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold tracking-tight">Treasury</h1>
       <p className="text-sm text-muted-foreground">
-        Ladder planning on your connected cash, priced from live U.S. Treasury
+        Ladder planning on your connected cash, priced from U.S. Treasury
         auctions.
       </p>
     </header>
@@ -67,7 +67,7 @@ export default async function WorkspaceTreasuryPage() {
   const orgId = context.active.orgId;
   const [bank, rates, entitlements] = await Promise.all([
     getBankDataForOrg(orgId),
-    getRatesBundle(),
+    getCurrentRatesBundle(),
     getEntitlementsForOrg(orgId),
   ]);
   const insights = idleCashInsights(bank.items, bank.transactions, rates.auctions);
@@ -145,7 +145,7 @@ export default async function WorkspaceTreasuryPage() {
         <WorkspaceEmpty
           icon={LandmarkIcon}
           title="No positions yet"
-          description="Executing T-bill purchases requires a licensed broker-dealer partner, which is on the roadmap — planning is live today, execution isn't. Positions will live here, priced from live U.S. Treasury rates."
+          description="Executing T-bill purchases requires a licensed broker-dealer partner, which is on the roadmap — planning is live today, execution isn't. Positions will live here, priced from U.S. Treasury rates."
           action={
             <Link
               href="/treasury"

@@ -25,7 +25,7 @@ import { isBankDataConfigured, plaidEnv } from "@/lib/bank/plaid";
 import { getBankDataForOrg } from "@/lib/bank/server";
 import { getOrgContext } from "@/lib/orgs/server";
 import { can } from "@/lib/orgs/roles";
-import { getRatesBundle } from "@/lib/rates";
+import { getCurrentRatesBundle } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Overview · Idle" };
@@ -88,7 +88,7 @@ export default async function WorkspaceOverviewPage() {
   const orgId = context.active.orgId;
   const [bank, rates] = await Promise.all([
     getBankDataForOrg(orgId),
-    getRatesBundle(),
+    getCurrentRatesBundle(),
   ]);
   const insights = idleCashInsights(bank.items, bank.transactions, rates.auctions);
   const liveItems = bank.items.filter((item) => item.status !== "revoked");
@@ -202,7 +202,7 @@ export default async function WorkspaceOverviewPage() {
             <CardTitle>While you&apos;re setting up</CardTitle>
             <CardDescription>
               The interactive demo runs the full product — transfers, approvals,
-              settling T-bill ladders — on a sample company at live market
+              settling T-bill ladders — on a sample company at real market
               rates. Moving real money stays demo-only until a licensed partner
               ships.
             </CardDescription>

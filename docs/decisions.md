@@ -54,6 +54,13 @@ one request per 6 hours instead of N (courtesy under free-tier rate limits).
 stale-while-revalidate — users always get an instant cached answer, and
 freshness is displayed per figure ("as of" dates) rather than promised.
 
+**Amended 2026-12-24.** Two assumptions here proved false. A 200 from
+FiscalData did not mean current data (results stopped in October 2026), so
+auctions now come from two Treasury feeds and every value has an age limit.
+And the cache's `expire` did not bound what Vercel served from a prerendered
+route, so `/api/rates` renders per request and static pages revalidate
+against it (`lib/rates/README.md`).
+
 ## ADR-5: A checked-in snapshot backs every upstream value
 
 `lib/rates/snapshot.json` is a captured bundle that any individual upstream
@@ -61,8 +68,8 @@ failure degrades to — per value, not wholesale, so one FRED hiccup doesn't
 take Treasury data down with it. This is why the repo runs with zero API
 keys, why CI never depends on a third party, and why the demo can't be
 bricked by an API change the week someone important looks at it. The honesty
-constraint: the UI must say so (`source: live | mixed | snapshot` drives a
-banner), and a pure-snapshot bundle reports the snapshot's capture time as
+constraint: the UI must say so (`source: live | mixed | stale | snapshot`
+drives a banner), and a pure-snapshot bundle reports the snapshot's capture time as
 `fetchedAt`, never pretending to be fresh.
 
 ## ADR-6: Transfer transitions are pure functions; the store applies outcomes

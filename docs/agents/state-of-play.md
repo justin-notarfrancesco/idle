@@ -1,6 +1,6 @@
 # State of play
 
-**Written 2026-07-19, updated 2026-07-20.** This file goes stale — verify anything
+**Written 2026-07-19, updated 2026-12-24.** This file goes stale — verify anything
 load-bearing against `git log`, the branch list, and `docs/qa.md`, and
 update this file when you ship something that changes it.
 
@@ -79,6 +79,15 @@ the activation branch that carried the verification merged as PR #13:
 Also: production currently runs the Clerk **development** instance
 (`pk_test`) — the Clerk production instance requires the custom domain
 that hasn't landed yet.
+
+## Rates: stale-data incident (fixed 2026-12-24)
+
+FiscalData's `auctions_query` has published no bill results since the
+2026-10-15 auctions, so the site showed the 2026-10-13 13-week rate as live
+for ten weeks. Auctions now also come from TreasuryDirect, every value has an
+age limit, and `/api/rates` is no longer prerendered. Details and limits:
+[lib/rates/README.md](../../lib/rates/README.md). FiscalData is still read, so
+it resumes by itself if Treasury fixes it.
 
 ## Known issues / debt
 

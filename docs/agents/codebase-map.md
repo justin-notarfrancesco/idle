@@ -52,7 +52,7 @@ Two parallel app surfaces exist — don't confuse them:
 | `/waitlist` | `app/waitlist/page.tsx` | public | Clerk `<Waitlist />` |
 | `/sign-in`, `/sign-up` | `app/sign-(in\|up)/[[...]]/page.tsx` | public | Branded Clerk pages |
 | `/debug` | `app/debug/page.tsx` | ⚠️ public | Live, unlinked, unauthenticated — known issue, slated for gating/removal |
-| `/api/rates` | `app/api/rates/route.ts` | public | Serves the cached rates bundle |
+| `/api/rates` | `app/api/rates/route.ts` | public | Serves the cached rates bundle, age-checked per request — must never be prerendered |
 | `/api/og` | `app/api/og/route.tsx` | public | OG image generation |
 | `/api/orgs/[orgId]/audit/export` | `.../export/route.ts` | auth | CSV export; plan-gated + rate-limited |
 | `/api/webhooks/stripe` | `app/api/webhooks/stripe/route.ts` | signature | **Only writer of subscription state** |
@@ -71,7 +71,7 @@ server entry points. Per-module READMEs have file-by-file tables; highlights:
 | Module | Owns | Key files |
 | --- | --- | --- |
 | `lib/money` | bigint-cent arithmetic, formatting, T-bill yield math (31 CFR 356), banking-day calendar | `money.ts` (`allocate`!), `yield.ts`, `dates.ts`, `format.ts` |
-| `lib/rates` | Server-only FRED/Treasury clients, zod schemas, snapshot fallback, the one `"use cache"` bundle | `index.ts` (cache), `fred.ts`, `treasury.ts`, `bundle.ts`, `snapshot.json` |
+| `lib/rates` | Server-only FRED/Treasury clients, zod schemas, snapshot fallback, the one `"use cache"` bundle, age limits | `index.ts` (cache), `fred.ts`, `treasury.ts`, `bundle.ts`, `freshness.ts`, `snapshot.json` |
 | `lib/analysis` | Opportunity-cost math (the headline number), daily balance series, ladder math | `opportunity-cost.ts`, `balances.ts`, `ladder.ts` |
 | `lib/ledger` | Double-entry domain: accounts, journal, audit, **pure transfer state machine**, demo store + Postgres backend | `transfers.ts`, `backend.ts` (interface), `store.ts` (demo/Zustand), `postgres.ts`, `server.ts`, `seed.ts` |
 | `lib/db` | Drizzle schema + client. Only `lib/ledger/postgres.ts` and `lib/orgs`/`lib/billing`/`lib/bank` services may query it | `schema.ts`, `client.ts` (env-free), `index.ts` (server-only) |

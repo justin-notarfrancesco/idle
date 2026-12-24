@@ -3,7 +3,7 @@
 /**
  * The hero showpiece: a to-the-cent counter that ticks up in real time,
  * showing what an illustrative balance has forgone since the start of the year
- * by sitting in checking instead of 13-week T-bills — at the same live auction
+ * by sitting in checking instead of 13-week T-bills — at the same auction
  * rate the rest of the site quotes.
  *
  * The value is never accumulated tick-to-tick; each tick recomputes it from
@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { formatAsOf } from "@/components/as-of";
 import {
   CHECKING_APY_PCT,
   accrualOverMs,
@@ -34,7 +35,14 @@ function yearStartMs(nowMs: number): number {
   return Date.UTC(new Date(nowMs).getUTCFullYear(), 0, 1);
 }
 
-export function LiveForgoneCounter({ bill }: { bill: BillYield }) {
+export function LiveForgoneCounter({
+  bill,
+  stale,
+}: {
+  bill: BillYield;
+  /** The auction behind `bill` is out of date: say so instead of "counting". */
+  stale: boolean;
+}) {
   const outputRef = useRef<HTMLOutputElement>(null);
   const rates = { billYieldPct: bill.beyPct, checkingYieldPct: CHECKING_APY_PCT };
 
@@ -91,7 +99,8 @@ export function LiveForgoneCounter({ bill }: { bill: BillYield }) {
         {seedFormatted}
       </output>
       <span className="text-xs text-muted-foreground">
-        …and counting, at {bill.beyPct}% (13-week T-bills) vs {CHECKING_APY_PCT}%
+        {stale ? "Estimated at an out-of-date" : "…and counting, at"} {bill.beyPct}%
+        (13-week T-bills, {formatAsOf(bill.asOf)} auction) vs {CHECKING_APY_PCT}%
         checking. Illustrative balance.
       </span>
     </div>

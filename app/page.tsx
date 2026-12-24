@@ -10,16 +10,18 @@ import {
   UserCheckIcon,
 } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
-import { LiveForgoneCounter } from "@/components/landing/live-forgone-counter";
-import { RatesTicker, type RateTick } from "@/components/landing/rates-ticker";
+import {
+  LandingCounter,
+  LandingTicker,
+  LandingYourNumber,
+} from "@/components/landing/landing-rates";
 import { Reveal } from "@/components/landing/reveal";
 import { LogoMark } from "@/components/logo";
 import { DOCS_URL, SiteFooter, WAITLIST_URL } from "@/components/site-footer";
+import { RatesProvider } from "@/components/rates-provider";
 import { TrackedLink } from "@/components/track-link";
-import { YourNumber } from "@/components/your-number";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { thirteenWeekBillYield } from "@/lib/analysis";
 import { getRatesBundle } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 
@@ -29,15 +31,15 @@ import { cn } from "@/lib/utils";
  * forgoes yield), that the rates are real, that the demo is a demo, and two
  * doors: try it now or join the waitlist. The dynamism earns its keep by being
  * on-message: a to-the-cent counter tickers the forgone yield in real time, a
- * marquee proves the rates are live, and the how-it-works and capability
+ * marquee shows the rates, their dates, and whether they are current, and the how-it-works and capability
  * sections reveal as you scroll. Every moving part is gated on
  * `prefers-reduced-motion` and collapses to a static, legible page.
  */
 
 export const metadata: Metadata = {
-  title: "Idle — your startup's idle cash, at live market rates",
+  title: "Idle — your startup's idle cash, at real market rates",
   description:
-    "Idle is treasury automation for startups. See what your idle checking cash forgoes in a year at live FRED and U.S. Treasury rates, then try the interactive demo.",
+    "Idle is treasury automation for startups. See what your idle checking cash forgoes in a year at real FRED and U.S. Treasury rates, then try the interactive demo.",
   openGraph: {
     images: [{ url: "/api/og", width: 1200, height: 630 }],
   },
@@ -61,16 +63,16 @@ const CAPABILITIES = [
   },
   {
     icon: SignalIcon,
-    title: "Live market rates",
-    body: "Priced from live U.S. Treasury auctions and FRED policy rates — the same numbers scrolling above.",
+    title: "Real market rates",
+    body: "Priced from real U.S. Treasury auctions and FRED policy rates — the same numbers scrolling above.",
   },
 ] as const;
 
 const STEPS = [
   {
     n: "01",
-    title: "See live rates",
-    body: "Open the demo to the real rate environment — SOFR, fed funds, and the latest bill auctions, fetched live.",
+    title: "See real rates",
+    body: "Open the demo to the real rate environment — SOFR, fed funds, and the latest bill auctions, each with its own date.",
   },
   {
     n: "02",
@@ -85,38 +87,14 @@ const STEPS = [
 ] as const;
 
 export default async function LandingPage() {
-  const rates = await getRatesBundle();
-  const bill = thirteenWeekBillYield(rates.auctions);
+  return (
+    <RatesProvider initial={await getRatesBundle()}>
+      <Landing />
+    </RatesProvider>
+  );
+}
 
-  const ticks: RateTick[] = [
-    { label: "SOFR", value: rates.policy.sofr.value, asOf: rates.policy.sofr.asOf },
-    {
-      label: "Fed funds (effective)",
-      value: rates.policy.effectiveFedFunds.value,
-      asOf: rates.policy.effectiveFedFunds.asOf,
-    },
-    {
-      label: "13-week bill (BEY)",
-      value: bill.beyPct,
-      asOf: bill.asOf,
-    },
-    {
-      label: "3-month bill",
-      value: rates.bills.threeMonth.value,
-      asOf: rates.bills.threeMonth.asOf,
-    },
-    {
-      label: "6-month bill",
-      value: rates.bills.sixMonth.value,
-      asOf: rates.bills.sixMonth.asOf,
-    },
-    {
-      label: "30-year mortgage",
-      value: rates.mortgage30Year.value,
-      asOf: rates.mortgage30Year.asOf,
-    },
-  ];
-
+function Landing() {
   return (
     <div className="flex min-h-dvh flex-col">
       <main className="flex-1">
@@ -148,18 +126,18 @@ export default async function LandingPage() {
           <div className="relative z-10 mx-auto grid w-full max-w-6xl items-start gap-10 px-6 pt-10 pb-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pt-12">
             <section className="flex flex-col gap-6">
               <span className="w-fit rounded-full border bg-card/60 px-2.5 py-0.5 text-xs text-muted-foreground backdrop-blur">
-                Demo — simulated ledger, live market rates
+                Demo — simulated ledger, real market rates
               </span>
 
               <div className="flex flex-col gap-3">
                 <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-                  Your startup&apos;s idle cash, at live market rates
+                  Your startup&apos;s idle cash, at real market rates
                 </h1>
                 <p className="text-muted-foreground text-pretty">
                   Idle cash is a silent expense: checking earns next to nothing
                   while T-bills pay real yield. <b>Idle is treasury automation for
                   startups</b> — T-bill ladders, maker-checker transfer controls, and
-                  a to-the-cent ledger, priced from live U.S. Treasury rates.
+                  a to-the-cent ledger, priced from real U.S. Treasury rates.
                 </p>
               </div>
 
@@ -168,7 +146,7 @@ export default async function LandingPage() {
                   aria-hidden
                   className="pointer-events-none absolute -top-16 -right-10 size-40 rounded-full bg-chart-1/20 blur-3xl"
                 />
-                <LiveForgoneCounter bill={bill} />
+                <LandingCounter />
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -228,15 +206,15 @@ export default async function LandingPage() {
 
               <Card size="sm">
                 <CardContent>
-                  <YourNumber bill={bill} />
+                  <LandingYourNumber />
                 </CardContent>
               </Card>
             </div>
           </div>
         </section>
 
-        {/* ---- Live rates marquee --------------------------------------- */}
-        <RatesTicker ticks={ticks} source={rates.source} />
+        {/* ---- Rates marquee -------------------------------------------- */}
+        <LandingTicker />
 
         {/* ---- How it works --------------------------------------------- */}
         <section className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-20">
@@ -297,7 +275,7 @@ export default async function LandingPage() {
                 Try the live demo <ArrowRightIcon data-icon="inline-end" />
               </TrackedLink>
               <span className="text-sm text-muted-foreground">
-                No sign-up — the demo opens on a sample company at live rates.
+                No sign-up — the demo opens on a sample company at real rates.
               </span>
             </Reveal>
           </div>

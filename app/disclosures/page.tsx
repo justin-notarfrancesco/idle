@@ -69,11 +69,11 @@ export default function DisclosuresPage() {
           <StatusRow
             live
             label="The interactive demo"
-            detail="the full product on Meridian Robotics, a sample company with a simulated ledger stored in your browser, priced from live public rates. Its transfers, settlements, and T-bill purchases are simulations; the “bank connection” is simulated and labeled as such."
+            detail="the full product on Meridian Robotics, a sample company with a simulated ledger stored in your browser, priced from real public rates. Its transfers, settlements, and T-bill purchases are simulations; the “bank connection” is simulated and labeled as such."
           />
           <StatusRow
             live
-            label="Live market data"
+            label="Real market data"
             detail="SOFR and the effective fed funds rate from FRED; T-bill auction results and the daily yield curve from the U.S. Treasury — each figure with its own “as of” date, degrading to a labeled snapshot if an upstream is down."
           />
           <StatusRow

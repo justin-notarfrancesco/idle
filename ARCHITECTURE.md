@@ -21,17 +21,28 @@ same PR.
 
 ## 2. Rate data is fetched server-side only
 
-- FRED and Treasury FiscalData are called exclusively from the server (React
+- FRED, Treasury FiscalData and TreasuryDirect are called exclusively from the server (React
   Server Components / route handlers) and responses are cached there.
 - The browser **never** calls FRED or Treasury directly. `FRED_API_KEY` is a
   server-only env var (no `NEXT_PUBLIC_` prefix) and must never appear in a
   client bundle.
-- Clients live in `lib/rates`, one module per source.
+- Clients live in `lib/rates`, one module per publisher. Bill auctions are
+  read from two official Treasury feeds (FiscalData and TreasuryDirect) and
+  the newer result wins per term, because a feed can go stale while still
+  answering 200.
+- **A successful request is not freshness.** Every value has an age limit
+  matched to its publication schedule (`lib/rates/freshness.ts`), judged by
+  its own observation date. Only a bundle whose every value is within its
+  limit may be called live, in `source` or in the UI.
+- **No host cache is trusted with an expiry.** Static pages can be served
+  long after `cacheLife`'s `expire`, so `/api/rates` renders per request (CDN
+  cached for 15 minutes, no stale-while-revalidate) and `RatesProvider` uses
+  it to replace a static page's numbers, dates and labels together.
 
 ## 3. App state
 
-- **Server data** (rates, yields): React Server Components. No client-side
-  data fetching for rate data.
+- **Server data** (rates, yields): React Server Components. The one client-side
+  read is `RatesProvider` revalidating against our own `/api/rates` (§2).
 - **Ledger simulation** (client-side, interactive): plain React state for
   local UI concerns, plus a small [Zustand](https://zustand.docs.pmnd.rs/)
   store for the shared simulation state.
@@ -150,7 +161,7 @@ same PR.
 | Path          | Contents                                                  |
 | ------------- | --------------------------------------------------------- |
 | `lib/money`   | Money math — integer cents as `bigint`                    |
-| `lib/rates`   | FRED / Treasury FiscalData clients (server-only)          |
+| `lib/rates`   | FRED / Treasury clients (server-only), freshness policy   |
 | `lib/ledger`  | Domain model: accounts, positions, demo + Postgres ledger |
 | `lib/db`      | Drizzle schema and client for Neon Postgres (server-only) |
 | `lib/billing` | Plan catalog, entitlements, Stripe (client-safe + server) |

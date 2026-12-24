@@ -9,7 +9,7 @@ designed for the startup CFO rather than a bank's treasury desk.
 
 **Try the interactive demo: <https://idle-woad.vercel.app>** — no sign-up, no
 API keys. The demo runs on a sample company (Meridian Robotics) with a
-simulated ledger, priced from live market rates. Nothing in it moves real
+simulated ledger, priced from real market rates. Nothing in it moves real
 money.
 
 To join the early-access waitlist, sign up at
@@ -49,7 +49,7 @@ Honest accounting of what's live versus what's in development:
 | Real                                                                                     | Simulated                                                                                         |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | SOFR and the effective fed funds rate, from [FRED](https://fred.stlouisfed.org)          | Meridian Robotics, the sample company, and everyone who works there                                 |
-| T-bill auction results (discount + investment rates, by CUSIP), from Treasury FiscalData | The double-entry ledger: ~6 months of deterministic history, seeded and stored in your browser      |
+| T-bill auction results (discount + investment rates, by CUSIP), from Treasury FiscalData and TreasuryDirect | The double-entry ledger: ~6 months of deterministic history, seeded and stored in your browser      |
 | The daily par yield curve, from treasury.gov                                             | Transfers and settlement — a state machine with a 2 PM ET cutoff, dual approval, and banking days   |
 | All the math: bond-equivalent yield, accrual, allocation, day-count conventions          | The "bank connection": a simulated network layer (add `?chaos=1` for a 20% failure rate)            |
 | The yield-lost figures — the real opportunity cost at today's rates                      | The demo clock: advance time to watch transfers settle and bills mature                             |
@@ -145,9 +145,9 @@ little as possible ([`lib/rates`](lib/rates)):
   from cache, refreshed in the background at most every 6 hours. Upstream
   traffic can't exceed that cadence no matter how much traffic the app takes.
 - **Degrade per value, never crash.** Every upstream call falls back
-  independently to a checked-in snapshot; the bundle reports `live`,
-  `mixed`, or `snapshot`, and the UI shows a banner plus per-figure "as of"
-  dates instead of pretending.
+  independently to a checked-in snapshot. Every value also has an age limit
+  matched to how often it is published, so data is only called live when it
+  is current, and the UI shows "as of" dates and marks what is out of date.
 
 ## Running locally — zero API keys
 

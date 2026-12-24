@@ -3,8 +3,8 @@
 /**
  * The dashboard proper. Everything money-shaped is derived from the client
  * ledger store (balances are never stored — they're folded from the journal
- * on every render); the rates freshness stamp comes from the server-cached
- * bundle and quietly revalidates in the background.
+ * on every render); the rates come from the shared bundle, which
+ * quietly revalidates in the background (components/rates-provider.tsx).
  *
  * Loading discipline: until the store has rehydrated (or seeded on first
  * visit) the page renders skeletons with the exact bones of the final
@@ -57,10 +57,7 @@ import { LedgerRecoveryCard } from "@/components/ledger-recovery";
 import { MoneyText } from "@/components/money-text";
 import { StatCard, StatCardSkeleton } from "@/components/stat-card";
 import { useLedger } from "@/components/use-ledger";
-import {
-  useRatesFreshness,
-  type RatesFreshness,
-} from "@/components/use-rates-freshness";
+import { useRates, useSeedRates } from "@/components/rates-provider";
 import {
   Card,
   CardContent,
@@ -83,7 +80,6 @@ import {
   selectBalances,
   selectTreasuryValue,
   type JournalEntry,
-  type SeedRates,
 } from "@/lib/ledger";
 import { addDays, easternDate, easternInstant } from "@/lib/ledger/calendar";
 
@@ -127,15 +123,10 @@ export function dailyCashSeries(
 
 const CHART_HEIGHT = 240;
 
-export function Dashboard({
-  rates,
-  freshness: initialFreshness,
-}: {
-  rates: SeedRates;
-  freshness: RatesFreshness;
-}) {
+export function Dashboard() {
+  const rates = useSeedRates();
+  const { bundle, refreshing } = useRates();
   const { state, ready, health, recover } = useLedger(rates);
-  const { freshness, refreshing } = useRatesFreshness(initialFreshness);
 
   const derived = useMemo(() => {
     if (!ready || state.seededAt === null) return null;
@@ -168,10 +159,11 @@ export function Dashboard({
 
   const ratesSourceNote = (
     <p>
-      Live market data — SOFR from FRED, T-bill auctions from the U.S.
+      The date of the 13-week T-bill auction this figure is priced from.
+      Public market data — SOFR from FRED, T-bill auctions from the U.S.
       Treasury — fetched server-side and cached for up to 6 hours.
-      {freshness.source !== "live" &&
-        " Some figures currently come from a bundled snapshot."}
+      {bundle.stale.includes("13-week") &&
+        " This auction is out of date: a newer one should have been published."}
     </p>
   );
 
@@ -308,7 +300,7 @@ export function Dashboard({
               Yield lost to idle cash
             </span>
             <AsOf
-              value={freshness.fetchedAt}
+              value={thirteenWeekBillYield(rates.auctions).asOf}
               refreshing={refreshing}
               source={ratesSourceNote}
               prefix="rates as of"
