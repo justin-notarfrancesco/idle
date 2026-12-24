@@ -6,10 +6,13 @@ invitations, and the request context that turns actions into audit-log facts
 
 Identity lives in Clerk; membership lives here, in Postgres — the
 `organization_members` and `organization_invites` tables (`lib/db`), keyed by
-Clerk user ids. Invitations are recorded rows first and emails second: Clerk
-delivers the invitation email best-effort, but a signed-in user whose
-verified address matches a pending row can always accept in-app, so delivery
-failures never strand an invite.
+Clerk user ids. Invitations are recorded rows: a signed-in user whose verified
+address matches a pending row can accept in-app.
+
+No action sends new invitations. Idle is a fictional company that takes no new
+accounts, and a Clerk invitation would let someone create one (ADR-15).
+`createInvite` stays in `service.ts` for its integration tests; invitations
+that already exist can be accepted, declined or revoked.
 
 | File         | Contents                                                             |
 | ------------ | -------------------------------------------------------------------- |

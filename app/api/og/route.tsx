@@ -78,7 +78,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         </div>
 
         <div style={{ display: "flex", fontSize: 24, color: "#71717a" }}>
-          {`${bill.beyPct}% bond-equivalent yield, ${bill.asOf} auction${rates.stale.includes("13-week") ? " (out of date)" : ""} · vs ${CHECKING_APY_PCT}% checking · what's YOUR number?`}
+          {`${bill.beyPct}% bond-equivalent yield, ${bill.asOf} auction${rates.stale.includes("13-week") ? " (out of date)" : ""} · vs ${CHECKING_APY_PCT}% checking · demo by a fictional company`}
         </div>
       </div>
     ),

@@ -17,7 +17,8 @@ import {
 } from "@/components/landing/landing-rates";
 import { Reveal } from "@/components/landing/reveal";
 import { LogoMark } from "@/components/logo";
-import { DOCS_URL, SiteFooter, WAITLIST_URL } from "@/components/site-footer";
+import { FictionNotice } from "@/components/fiction-notice";
+import { DOCS_URL, SiteFooter } from "@/components/site-footer";
 import { RatesProvider } from "@/components/rates-provider";
 import { TrackedLink } from "@/components/track-link";
 import { buttonVariants } from "@/components/ui/button";
@@ -28,8 +29,8 @@ import { cn } from "@/lib/utils";
 /**
  * The landing page: everything a stranger needs, now with the story told in
  * motion. Above the fold it still does the whole job — the problem (idle cash
- * forgoes yield), that the rates are real, that the demo is a demo, and two
- * doors: try it now or join the waitlist. The dynamism earns its keep by being
+ * forgoes yield), that Idle is a fictional company, that the rates are real,
+ * and two doors into the demo. The dynamism earns its keep by being
  * on-message: a to-the-cent counter tickers the forgone yield in real time, a
  * marquee shows the rates, their dates, and whether they are current, and the how-it-works and capability
  * sections reveal as you scroll. Every moving part is gated on
@@ -39,7 +40,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Idle — your startup's idle cash, at real market rates",
   description:
-    "Idle is treasury automation for startups. See what your idle checking cash forgoes in a year at real FRED and U.S. Treasury rates, then try the interactive demo.",
+    "A treasury automation demo by a fictional company. See what idle checking cash forgoes in a year at real FRED and U.S. Treasury rates, then try the interactive demo.",
   openGraph: {
     images: [{ url: "/api/og", width: 1200, height: 630 }],
   },
@@ -135,11 +136,14 @@ function Landing() {
                 </h1>
                 <p className="text-muted-foreground text-pretty">
                   Idle cash is a silent expense: checking earns next to nothing
-                  while T-bills pay real yield. <b>Idle is treasury automation for
-                  startups</b> — T-bill ladders, maker-checker transfer controls, and
-                  a to-the-cent ledger, priced from real U.S. Treasury rates.
+                  while T-bills pay real yield. <b>Idle is a demo of treasury
+                  automation for startups</b> — T-bill ladders, maker-checker transfer
+                  controls, and a to-the-cent ledger, priced from real U.S. Treasury
+                  rates.
                 </p>
               </div>
+
+              <FictionNotice className="bg-card/60 backdrop-blur" />
 
               <div className="relative overflow-hidden rounded-xl border bg-card/70 p-5 shadow-sm ring-1 ring-chart-1/10 backdrop-blur">
                 <div
@@ -159,16 +163,16 @@ function Landing() {
                   Try the live demo <ArrowRightIcon data-icon="inline-end" />
                 </TrackedLink>
                 <TrackedLink
-                  href={WAITLIST_URL}
-                  event="waitlist_cta_clicked"
+                  href="/treasury#ladder"
+                  event="demo_opened"
                   eventLocation="landing"
-                  data-testid="join-waitlist"
+                  data-testid="open-demo-ladder"
                   // Raw buttonVariants skips the Button component's cn(); without
                   // tailwind-merge the base border-transparent beats the outline
                   // variant's border-border.
                   className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
                 >
-                  Join the waitlist
+                  Build a T-bill ladder
                 </TrackedLink>
                 <Link
                   href={DOCS_URL}

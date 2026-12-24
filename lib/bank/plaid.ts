@@ -8,9 +8,8 @@
  * and must never reach a client bundle — same rule as `DATABASE_URL`.
  *
  * `PLAID_ENV` picks the Plaid environment and defaults to `sandbox`.
- * Production credentials stay out until counsel confirms the privacy
- * footing for handling real bank data (docs/compliance.md) — the same gate
- * discipline as Stripe live mode.
+ * Production credentials stay out: Idle is fictional and must not handle
+ * real bank data (docs/compliance.md), just as Stripe stays in test mode.
  */
 
 import "server-only";

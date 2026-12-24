@@ -1,44 +1,18 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ScaleIcon } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
+import { FictionNotice } from "@/components/fiction-notice";
 import { LogoMark } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 
 /**
  * The shared frame for the legal surface (/legal/terms, /legal/privacy,
- * /disclosures): the same header and footer as the pricing page, a draft
- * banner that every one of these documents must carry until counsel signs
- * off, and hand-styled prose helpers (no typography plugin in this repo).
+ * /disclosures): the same header and footer as the pricing page, a notice
+ * every one of these documents must carry, and hand-styled prose helpers (no typography plugin in this repo).
  *
- * The draft banner is not decoration — docs/compliance.md requires all
- * legal output to be marked "draft — for review by counsel." Removing it
- * happens in the PR where counsel-approved text lands, not before.
+ * The notice is not decoration — docs/compliance.md requires these pages to
+ * say that Idle is fictional and that no lawyer has reviewed them.
  */
-
-export function DraftNotice() {
-  return (
-    <aside
-      data-testid="draft-notice"
-      className="flex items-start gap-3 rounded-lg border bg-muted/50 px-4 py-3 text-sm"
-    >
-      <ScaleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-      <p className="text-muted-foreground">
-        <b className="text-foreground">Draft — for review by counsel.</b> This
-        document was prepared without a lawyer, is not legal advice, and is
-        published for transparency while Idle is pre-launch. The guardrails it
-        reflects are summarized in the{" "}
-        <Link
-          href="/docs#compliance"
-          className="underline underline-offset-4 hover:text-foreground"
-        >
-          docs
-        </Link>
-        .
-      </p>
-    </aside>
-  );
-}
 
 export function LegalSection({
   title,
@@ -89,7 +63,10 @@ export function LegalShell({
           </h1>
           <p className="text-xs">Last updated {updatedLabel}</p>
         </div>
-        <DraftNotice />
+        <FictionNotice>
+          No lawyer has reviewed this page and it is not legal advice. It
+          describes what this website actually does.
+        </FictionNotice>
         {children}
       </main>
 

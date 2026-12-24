@@ -1,5 +1,5 @@
 /**
- * The frame around Clerk's sign-in / sign-up cards: the idle wordmark, a
+ * The frame around Clerk's sign-in card: the idle wordmark, a
  * centered column, and the same legal footer every other surface carries. The
  * card itself is Clerk's, themed via `clerkAppearance` to match the design
  * system; this just provides the surround so the auth screens feel like part
@@ -25,8 +25,8 @@ export function AuthScreen({ children }: { children: React.ReactNode }) {
       </header>
       <main className="flex flex-1 items-center justify-center px-6 py-10">
         {/*
-          Clerk's <SignIn>/<SignUp> read request state (runtime data), so under
-          Cache Components they're a dynamic hole: prerender a card-sized
+          Clerk's <SignIn> reads request state (runtime data), so under
+          Cache Components it's a dynamic hole: prerender a card-sized
           placeholder, stream the real form in. Keeps the auth routes buildable
           without forcing the whole page dynamic.
         */}

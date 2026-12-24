@@ -9,7 +9,7 @@
  * which is Clerk Core 3's recommended approach over middleware path matching
  * (path matchers can drift from how Next routes requests and leave protected
  * resources reachable). The public surfaces — landing, `/share`, the Meridian
- * demo, and the sign-in/up pages — never call `auth()`, so they stay public
+ * demo, and the sign-in page — never call `auth()`, so they stay public
  * and, on the landing/demo, statically cached.
  */
 
@@ -21,7 +21,8 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 // `/sign-in` rather than Clerk's hosted portal.
 export default clerkMiddleware({
   signInUrl: "/sign-in",
-  signUpUrl: "/sign-up",
+  // New accounts are closed (ADR-15); anything asking to sign up gets the demo.
+  signUpUrl: "/dashboard",
 });
 
 export const config = {

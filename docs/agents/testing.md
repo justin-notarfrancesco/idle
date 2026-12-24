@@ -67,7 +67,7 @@ is for (ADR-10: a mocked database would verify nothing).
   keyless mode strips query params on cold loads and breaks the `/share`
   URL specs.
 - Spec inventory: `landing`, `smoke`, `company`, `transfers`, `activity`,
-  `auth`, `pricing`, `legal`, `security-headers`, `hardening`, `debug`.
+  `auth`, `fiction`, `pricing`, `legal`, `security-headers`, `hardening`, `debug`.
 - **Many specs assert exact user-visible copy.** Changing copy without
   updating the pinned assertion is the most common avoidable CI failure:
   `grep -rn "some words you changed" e2e/`.

@@ -22,9 +22,9 @@ export const metadata: Metadata = { title: "Treasury · Idle" };
 
 /**
  * The workspace Treasury page: the T-bill ladder planner running on the
- * org's real connected-bank cash. Planning is the whole surface — execution
- * requires a licensed broker-dealer partner and stays demo-only until one
- * exists (docs/compliance.md). The plan gate is enforced here, server-side:
+ * org's real connected-bank cash. Planning is the whole surface — buying
+ * T-bills is only ever simulated, in the demo (docs/compliance.md).
+ * The plan gate is enforced here, server-side:
  * ladder planning on real balances is a Growth entitlement
  * (`realBalanceLadder`), never a hidden button.
  */
@@ -113,17 +113,12 @@ export default async function WorkspaceTreasuryPage() {
             <CardDescription>
               Starter includes read-only balances and the yield-lost counter on
               your real cash. Growth adds the ladder planner running on those
-              balances — the same planner the demo runs on sample data.
+              balances, but plans can&apos;t be bought here: Idle is a
+              fictional company. The demo runs the same planner on sample
+              data.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Link
-              href="/app/organization"
-              className={cn(buttonVariants({ size: "sm" }))}
-            >
-              Upgrade to Growth
-              <ArrowRightIcon data-icon="inline-end" />
-            </Link>
             <Link
               href="/treasury#ladder"
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
@@ -145,7 +140,7 @@ export default async function WorkspaceTreasuryPage() {
         <WorkspaceEmpty
           icon={LandmarkIcon}
           title="No positions yet"
-          description="Executing T-bill purchases requires a licensed broker-dealer partner, which is on the roadmap — planning is live today, execution isn't. Positions will live here, priced from U.S. Treasury rates."
+          description="Idle is a fictional company and never buys T-bills. Planning works here; the demo simulates purchases and shows how positions look, priced from U.S. Treasury rates."
           action={
             <Link
               href="/treasury"

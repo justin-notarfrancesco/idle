@@ -1,8 +1,10 @@
 # Architecture
 
-Idle is treasury automation for startups. What ships today is the public
-interactive demo (sample company: Meridian Robotics): it consumes live public
-rate data and simulates everything else — nothing here moves real money.
+Idle is a fictional treasury automation company and a portfolio demo.
+The public interactive demo (sample company: Meridian
+Robotics) consumes live public rate data and simulates everything else —
+nothing here moves real money, nothing is for sale, and new accounts are
+closed (§5, ADR-15).
 
 These decisions are locked. Changing one requires updating this file in the
 same PR.
@@ -84,12 +86,12 @@ same PR.
 
 - Organizations are the billing entity. Each org has a plan (Starter is the
   free default — encoded as *no* `organization_billing` row; Growth is a
-  Stripe subscription; Scale is sales-assigned). The plan catalog — tiers,
+  Stripe test-mode subscription; Scale is operator-assigned). The plan catalog — tiers,
   display prices, entitlements, and pricing-page copy — is one client-safe
-  module, `lib/billing/plans.ts`, so what we sell and what we enforce cannot
-  drift apart.
+  module, `lib/billing/plans.ts`, so what the page says and what the
+  server enforces cannot drift apart.
 - **Only Stripe's signature-verified webhook writes subscription state.**
-  Checkout success redirects grant nothing; `/api/webhooks/stripe` verifies
+  `/api/webhooks/stripe` verifies
   every payload against the signing secret, applies state idempotently, and
   audits plan changes to the same append-only log as everything else.
 - **Every entitlement is enforced where the action happens** — seat limits
@@ -97,20 +99,21 @@ same PR.
   create action, audit retention and export in the server components and the
   export route handler. UI affordances mirror gates; they are never the gate.
 - **The demo is never gated.** The Meridian sandbox needs no account, no
-  card, and no plan — it's the top of the funnel.
-- Pricing copy distinguishes **live** from **coming soon**, and the flag
-  flips only in the PR that ships the real feature (the repo-wide honesty
-  rule, applied to money).
+  card, and no plan.
+- **Nobody new can sign up or pay** (ADR-15). `/waitlist` and `/sign-up`
+  redirect to the demo, no server action sends a Clerk invitation or opens
+  Stripe Checkout, and Stripe stays in test mode. The final gate on new
+  accounts is Clerk's own sign-up setting, which must be Restricted.
+- Pricing copy is illustrative and distinguishes **live** (built) from **not
+  built**.
 
 ## 6. Bank data is read-only, and tokens are ciphertext at rest
 
 - Organizations connect real bank accounts through **Plaid** — balances and
   transactions only. There is no money movement and none is possible: Idle
   holds no credential that could initiate a payment, and the transfer
-  workflow stays demo-only until a licensed partner exists
-  (docs/compliance.md). Sandbox first: `PLAID_ENV=sandbox` until counsel
-  confirms the privacy footing, and the workspace labels the sandbox as
-  such.
+  workflow is demo-only (docs/compliance.md). `PLAID_ENV` stays `sandbox`,
+  and the workspace labels the sandbox as such.
 - **Plaid access tokens are stored only as AES-256-GCM ciphertext**
   (`lib/bank/crypto.ts`, keyed by `PLAID_TOKEN_ENC_KEY`). The plaintext
   exists in memory for the duration of a Plaid call and is never logged,

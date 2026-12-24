@@ -13,7 +13,7 @@ import { trackFunnelEvent, type FunnelEvent } from "./analytics";
 
 type TrackedLinkProps = ComponentProps<typeof Link> & {
   event: FunnelEvent;
-  eventLocation?: "landing" | "footer" | "demo_badge";
+  eventLocation?: "landing" | "footer";
 };
 
 export function TrackedLink({ event, eventLocation, onClick, ...props }: TrackedLinkProps) {

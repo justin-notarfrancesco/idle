@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRightIcon, UsersIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import { BankConnectionsCard } from "@/components/bank/bank-connections-card";
 import { MoneyText } from "@/components/money-text";
 import { OrgInvitesCard } from "@/components/org-invites";
@@ -203,8 +203,8 @@ export default async function WorkspaceOverviewPage() {
             <CardDescription>
               The interactive demo runs the full product — transfers, approvals,
               settling T-bill ladders — on a sample company at real market
-              rates. Moving real money stays demo-only until a licensed partner
-              ships.
+              rates. Idle is a fictional company, so nothing here moves real
+              money.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
@@ -214,13 +214,6 @@ export default async function WorkspaceOverviewPage() {
             >
               Explore the demo
               <ArrowRightIcon data-icon="inline-end" />
-            </Link>
-            <Link
-              href="/app/organization"
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-            >
-              <UsersIcon data-icon="inline-start" />
-              Invite your team
             </Link>
           </CardContent>
         </Card>

@@ -27,7 +27,7 @@ sessions. Everything here was verified against the code on 2026-07-19.
 
 - **[ARCHITECTURE.md](../../ARCHITECTURE.md)** — the locked decisions.
   Changing one requires updating that file in the same PR.
-- **[docs/decisions.md](../decisions.md)** — ADR-1 … ADR-14, the reasoning
+- **[docs/decisions.md](../decisions.md)** — ADR-1 … ADR-15, the reasoning
   behind each locked decision. Cite these when making tradeoffs.
 - **[docs/compliance.md](../compliance.md)** — what Idle may not claim or do.
   Binding on every marketing-facing or product-claim change.
@@ -37,16 +37,19 @@ and fix the file here in the same PR.
 
 ## Non-negotiable product guardrails
 
-Idle is a **real company**. The Meridian Robotics environment is the public
-product demo — keep it, polish it, never delete it, never gate it.
+Idle is a **fictional company** and a portfolio demo. The rates, the ledger math and the tests are real; the
+company, customers and money are not. The Meridian Robotics environment is
+the public demo — keep it, polish it, never delete it, never gate it.
 
 1. **Never claim a simulated capability is live.** The demo ledger and
-   simulated transfers stay labeled "demo"/"sandbox"; a "simulated" label is
-   removed only in the same PR that ships the real thing.
-2. **No "portfolio project / fictional startup" framing anywhere.** Idle is
-   a company, not a code sample.
-3. **Nothing in this repo moves real money**, and no code path may be added
-   that could, until a licensed partner exists (see docs/compliance.md).
+   simulated transfers stay labeled "demo"/"sandbox".
+2. **Always say that Idle is fictional.** Every public page carries the
+   shared notice from `components/fiction-notice.tsx`. Never write copy that
+   implies a real business, real customers, fundraising or hiring.
+3. **Nobody new can sign up or pay.** No sign-up, waitlist, invitation or
+   checkout path may come back (ADR-15, `lib/closed-doors.test.ts`).
+4. **Nothing in this repo moves real money**, and no code path may be added
+   that could (see docs/compliance.md).
 
 ## Per-directory READMEs
 
@@ -67,8 +70,7 @@ editing that module:
 
 ## Roadmap
 
-The sequenced prompt pack lives in `docs/prompts.md` — **local-only,
-gitignored, purged from history** (the repo was once public). If you can see
-that file, treat it as the roadmap of record; if you can't, ask the founder
-for it. A public-safe summary of where things stand is in
-[state-of-play.md](state-of-play.md).
+See [state-of-play.md](state-of-play.md). `docs/prompts.md` (local-only,
+gitignored) is an old prompt pack written when Idle was framed as a real
+company. It is **superseded**: do not follow its company, billing, fundraising
+or marketing prompts.

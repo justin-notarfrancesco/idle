@@ -1,5 +1,5 @@
-# Uptime check on the two public doors: the landing page and the Meridian
-# demo. Every 15 minutes (GitHub's floor; delivery can lag a few more), each
+# Uptime check on the public pages: the landing page, the Meridian demo and
+# pricing. Every 15 minutes (GitHub's floor; delivery can lag a few more), each
 # URL must answer 200 with its content marker — a 200 serving an error shell
 # counts as down. A failed run opens (or comments on) a single `uptime` issue;
 # the next green run closes it, so one outage is one issue however many
@@ -49,9 +49,9 @@ jobs:
             fi
             echo "${url} OK"
           }
-          probe "/" "treasury automation"
+          probe "/" "made-up company"
           probe "/dashboard" "Meridian"
-          probe "/waitlist" "waitlist"
+          probe "/pricing" "made-up company"
           exit "$failures"
 
       # One open `uptime` issue is the alert channel: created on the first

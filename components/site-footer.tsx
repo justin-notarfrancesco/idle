@@ -1,22 +1,22 @@
 /**
  * The legal line, rendered at the bottom of every surface (app shell,
- * landing, share, legal pages). One sentence each: who Idle is, what the
- * demo is, not advice, no affiliation — plus the doors into the legal
+ * landing, share, legal pages). One sentence each: Idle is fictional, nothing
+ * moves real money, not advice, no affiliation — plus the doors into the legal
  * surface itself (disclosures, terms, privacy), so no page is more than one
  * click from the full boundaries.
  */
 
 import Link from "next/link";
+import { FICTION_NOTICE } from "@/components/fiction-notice";
 import { TrackedLink } from "@/components/track-link";
 
 // The public "how it's built" reference. The source repository is private,
 // so every surface that used to link the GitHub README points here instead.
 export const DOCS_URL = "/docs";
 
-// Every "join the waitlist" CTA routes here so there is one place to swap.
-// Clerk owns the list: /waitlist renders <Waitlist> and, with waitlist mode
-// on, is where gated sign-ups land.
-export const WAITLIST_URL = "/waitlist";
+// Idle is fictional, so every call to action leads to the public demo. There
+// is no sign-up, waitlist or checkout to send anyone to.
+export const DEMO_URL = "/dashboard";
 
 export function SiteFooter() {
   return (
@@ -25,17 +25,16 @@ export function SiteFooter() {
       className="border-t px-4 py-4 text-xs text-muted-foreground md:px-6"
     >
       <p className="mx-auto max-w-5xl">
-        Idle builds treasury automation for startups. This site runs Idle&apos;s
-        interactive demo — a sample ledger priced from real public rate data.
+        {FICTION_NOTICE}{" "}
         Nothing here moves real money, and nothing here is investment advice.
         Not affiliated with or endorsed by any institution mentioned.{" "}
         <TrackedLink
-          href={WAITLIST_URL}
-          event="waitlist_cta_clicked"
+          href={DEMO_URL}
+          event="demo_opened"
           eventLocation="footer"
           className="underline underline-offset-4 hover:text-foreground"
         >
-          Join the waitlist
+          Open the demo
         </TrackedLink>
         {" · "}
         <Link

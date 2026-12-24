@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * The organization's plan and its Stripe doors: upgrade (Checkout) and
- * manage (customer portal). Rendering follows the caller's role and the
- * plan the server resolved, but the server actions re-check both on every
- * submit — like the rest of the org UI, this card is a view of the rules,
- * not their enforcement.
+ * The organization's plan. Plans can't be bought — Idle is fictional
+ * (ADR-15) — so the one Stripe door left is the customer portal, for an
+ * organization that already has a test subscription. Rendering follows the
+ * caller's role and the plan the server resolved, but the server action
+ * re-checks both on every submit — like the rest of the org UI, this card
+ * is a view of the rules, not their enforcement.
  */
 
 import Link from "next/link";
@@ -13,7 +14,6 @@ import { ArrowRightIcon, CreditCardIcon } from "lucide-react";
 import { useActionState } from "react";
 import {
   openBillingPortalAction,
-  startGrowthCheckoutAction,
   type BillingFormState,
 } from "@/lib/billing/actions";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +33,6 @@ export function BillingCard({
   planName,
   planId,
   statusLine,
-  checkoutNotice,
   canManage,
   billingConfigured,
 }: {
@@ -42,25 +41,15 @@ export function BillingCard({
   planId: "starter" | "growth" | "scale";
   /** One server-composed sentence: seats in use, renewal date, and so on. */
   statusLine: string;
-  /** Result of a just-finished Checkout visit, from the return URL. */
-  checkoutNotice: "success" | "canceled" | null;
   canManage: boolean;
   billingConfigured: boolean;
 }) {
-  const [checkoutState, checkoutAction, checkoutPending] = useActionState(
-    startGrowthCheckoutAction,
-    IDLE,
-  );
   const [portalState, portalAction, portalPending] = useActionState(
     openBillingPortalAction,
     IDLE,
   );
   const error =
-    checkoutState.status === "error"
-      ? checkoutState.message
-      : portalState.status === "error"
-        ? portalState.message
-        : null;
+    portalState.status === "error" ? portalState.message : null;
 
   return (
     <Card data-testid="billing-card">
@@ -74,33 +63,7 @@ export function BillingCard({
         <CardDescription>{statusLine}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {checkoutNotice === "success" && (
-          <p className="text-sm" role="status" data-testid="billing-success">
-            Payment received. The upgrade lands as soon as Stripe confirms it —
-            usually within seconds. Refresh if you don&apos;t see it yet.
-          </p>
-        )}
-        {checkoutNotice === "canceled" && (
-          <p className="text-sm text-muted-foreground" role="status">
-            Checkout canceled — nothing was charged.
-          </p>
-        )}
-
         <div className="flex flex-wrap items-center gap-2">
-          {canManage && planId === "starter" && (
-            <form action={checkoutAction}>
-              <input type="hidden" name="orgId" value={orgId} />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={checkoutPending}
-                data-testid="billing-upgrade"
-              >
-                <CreditCardIcon data-icon="inline-start" />
-                {checkoutPending ? "Opening Stripe…" : "Upgrade to Growth"}
-              </Button>
-            </form>
-          )}
           {canManage && planId !== "starter" && (
             <form action={portalAction}>
               <input type="hidden" name="orgId" value={orgId} />
@@ -130,13 +93,18 @@ export function BillingCard({
 
         {!canManage && (
           <p className="text-xs text-muted-foreground">
-            Only owners can change the plan.
+            Only owners can manage billing.
           </p>
         )}
-        {canManage && !billingConfigured && (
+        {planId === "starter" && (
+          <p className="text-xs text-muted-foreground" data-testid="billing-closed">
+            Idle is a fictional company, so plans can&apos;t be bought.
+          </p>
+        )}
+        {canManage && planId !== "starter" && !billingConfigured && (
           <p className="text-xs text-muted-foreground">
-            Billing isn&apos;t configured in this environment, so plan changes
-            are unavailable here.
+            Billing isn&apos;t configured in this environment, so the billing portal
+            is unavailable here.
           </p>
         )}
         {error !== null && (

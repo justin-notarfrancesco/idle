@@ -40,8 +40,7 @@ likely an agent is to trip on them. The "why" for each lives in
 9. **Append-only means append-only.** `ledger_entries`, `ledger_lines`,
    `audit_events`, `transfer_events` have DELETE/UPDATE-forbidding triggers
    (`drizzle/0001`). Never relax the triggers, never add FK cascades that
-   would delete through them. Erasure is soft-delete + anonymize (see the
-   deletion-flows roadmap item), never a purge of the books.
+   would delete through them. Erasure is soft-delete + anonymize, never a purge of the books.
 10. **Tenancy is structural.** Every customer-data row carries `org_id`;
     foreign keys are composite on `(org_id, …)`; a ledger backend binds to
     exactly one org at construction. Never write a query that could cross
@@ -63,8 +62,8 @@ likely an agent is to trip on them. The "why" for each lives in
     entitlement check happens where the action happens (server action,
     route handler, server component). Hiding a button is never enforcement.
     Pattern: `can(role, permission)` + `guardLedger` for viewers.
-15. **Only the Stripe webhook writes subscription state.** Checkout success
-    redirects grant nothing. Same shape for Plaid: lifecycle changes flow
+15. **Only the Stripe webhook writes subscription state.** There is no
+    Checkout (ADR-15). Same shape for Plaid: lifecycle changes flow
     through the signature-verified webhook / documented transitions.
 16. Server actions re-authenticate and re-check `can()` inside the action —
     never trust the client's claim of role or org.
@@ -90,13 +89,15 @@ likely an agent is to trip on them. The "why" for each lives in
 ## Honesty rules (the product's identity)
 
 22. **Never present a simulated capability as live.** "Simulated"/"demo"/
-    "sandbox" labels are removed only in the PR that ships the real thing.
-    Pricing copy marks features "live" vs "coming soon" the same way.
+    "sandbox" labels stay. Pricing copy marks features "live" vs "not built"
+    the same way.
 23. **The Meridian demo is never gated** — no account, no card, no plan.
-    It's the top of the funnel.
-24. Marketing-facing changes must satisfy the claim rules and PR checklist
-    in [docs/compliance.md](../compliance.md). Stripe stays in test mode
-    and `PLAID_ENV=sandbox` until the gates documented there are met.
+24. **Idle is fictional, and every public page says so** with the shared
+    notice in `components/fiction-notice.tsx`. No sign-up, waitlist,
+    invitation or checkout may come back (ADR-15).
+25. Public copy must satisfy the claim rules and PR checklist in
+    [docs/compliance.md](../compliance.md). Stripe stays in test mode and
+    `PLAID_ENV=sandbox`.
 
 ## Framework and UI
 

@@ -1,4 +1,7 @@
-# Launch checklist
+# Sharing checklist
+
+Idle is a fictional company and a portfolio demo. Any post about it must say so
+and must not ask for sign-ups, customers or money.
 
 ## Before posting anywhere
 
@@ -34,30 +37,29 @@ just moved.
 
 Suggested title (fits HN's 80 limit):
 
-> Show HN: Idle – treasury automation for startups (live demo, real T-bill rates)
+> Show HN: A treasury demo for a fictional startup, with real T-bill rates
 
 Alternate if that reads awkwardly:
 
-> Show HN: Idle – what your startup's idle cash forgoes, at live T-bill rates
+> Show HN: What a startup's idle cash forgoes, at current T-bill rates (demo)
 
-First comment (post immediately, sets the frame): what Idle is building and
-what's live today — the interactive demo on a sample company; what's real
+First comment (post immediately, sets the frame): that Idle is a
+fictional company and this is a portfolio demo on a sample company; what's real
 (FRED/Treasury data, the yield math) vs simulated (ledger, settlement), the
 bigint-cents + `allocate` story, the pure transfer state machine, and an
 invitation to break the ladder builder — link `docs/decisions.md` for the
-why-questions. Say plainly that real bank connections are in development and
-nothing moves real money yet.
+why-questions. Say plainly that nothing moves real money and nothing is for sale.
 
 ## Tweet thread (5 tweets, the yield-lost hook)
 
 1. Your startup has $2M sitting in a checking account earning 0.01%.
    At today's 13-week T-bill rate, that's roughly $75k/year you're choosing
-   not to earn. I'm building Idle to fix that — the live demo shows the
-   number ticking up: [prod URL]
+   not to earn. I built Idle, a demo of a fictional company that would fix that. It
+   shows the number ticking up: [prod URL]
 
 2. The rates are real — SOFR from FRED, T-bill auctions from the U.S.
-   Treasury, fetched server-side and cached. The sample company and its
-   ledger are simulated; real bank connections are what we're building. The
+   Treasury, fetched server-side and cached. The company
+   and its ledger are made up. The
    demo says which is which, everywhere, with per-figure "as of" stamps.
 
 3. Fintech UI rule I refuse to break: no floats near money. Every amount is

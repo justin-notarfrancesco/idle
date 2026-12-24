@@ -3,22 +3,23 @@ import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, ClockIcon } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
 import { LogoMark } from "@/components/logo";
-import { SiteFooter, WAITLIST_URL } from "@/components/site-footer";
+import { FictionNotice } from "@/components/fiction-notice";
+import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
-import { SALES_EMAIL } from "@/lib/billing";
+import { CONTACT_EMAIL } from "@/lib/billing";
 
 /**
  * The public documentation — the canonical "how it works and how it's built"
  * reference now that the source repository is private. Everything the README
  * used to tell the public lives here instead, under the same honesty rules
- * as every other surface: present tense means shipped, and the demo's
- * simulations are labeled as simulations.
+ * as every other surface: Idle is fictional and says so, present tense means
+ * built, and the demo's simulations are labeled as simulations.
  */
 
 export const metadata: Metadata = {
   title: "Docs · Idle",
   description:
-    "How Idle works and how it's built: the interactive demo, what's live versus roadmap, the money and yield math, the transfer state machine, security and data handling, and plans.",
+    "How Idle, a fictional company's demo, works and how it's built: what's real and what's simulated, the money and yield math, the transfer state machine, security and data handling, and plans.",
 };
 
 const SECTIONS = [
@@ -105,33 +106,34 @@ export default function DocsPage() {
               Documentation
             </h1>
             <p className="!text-base text-pretty">
-              What Idle is, what&apos;s live versus roadmap, and how it&apos;s
-              built. Two rules bind every page here: a capability is described
-              in the present tense only if it is shipped and enforced in the
+              What Idle is, what&apos;s real and what isn&apos;t, and how
+              it&apos;s built. Two rules bind every page here: a capability is described
+              in the present tense only if it is built and enforced in the
               codebase, and everything simulated says so.
             </p>
+            <FictionNotice />
           </div>
 
           <DocsSection id="overview" title="Overview">
             <p>
-              Idle is treasury automation for startups. Cash in a startup
+              Idle is a fictional treasury automation company for startups, and
+              this site is its working demo. Cash in a startup
               checking account earns roughly nothing while short-dated
               Treasury bills pay real yield — at published rates, a few
               million dollars of idle cash forgoes tens of thousands of
-              dollars a year. Idle quantifies that number live, against real
-              market data, and is building the tooling to act on it: T-bill
+              dollars a year. The demo puts a number on that, using real
+              market data, and simulates the tools to act on it: T-bill
               ladder planning, maker-checker transfer controls, and an
               append-only audit trail, designed for a startup CFO rather than
               a bank&apos;s treasury desk.
             </p>
             <p>
-              Today that means: an interactive demo on a sample company
-              (Meridian Robotics), real workspaces with organizations, roles,
-              and an audit log, and read-only bank connections via Plaid
-              (currently sandbox) that run Idle&apos;s analytics against your
-              actual balances. Idle does not hold, move, or invest customer
-              funds — moving real money requires a licensed partner, and that
-              is roadmap, not product. See{" "}
+              The public part is an interactive demo on a sample company
+              (Meridian Robotics). Behind sign-in, closed to new accounts,
+              the code also has workspaces with organizations, roles, and an
+              audit log, and read-only bank connections via Plaid&apos;s
+              sandbox. Idle does not hold, move, or invest anyone&apos;s
+              money. See{" "}
               <a href="#product-status">product status</a> for the precise
               line.
             </p>
@@ -140,7 +142,7 @@ export default function DocsPage() {
           <DocsSection id="quickstart" title="Quickstart">
             <p>
               The fastest way to understand Idle is the demo — no account, no
-              card, nothing to install. It is the full product on a simulated
+              card, nothing to install. It runs everything on a simulated
               ledger, priced from real FRED and U.S. Treasury rates:
             </p>
             <ul className="flex list-disc flex-col gap-1.5 pl-5">
@@ -169,10 +171,10 @@ export default function DocsPage() {
                 Open the demo <ArrowRightIcon data-icon="inline-end" />
               </Link>
               <Link
-                href={WAITLIST_URL}
+                href="/treasury#ladder"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
-                Join the waitlist
+                Build a T-bill ladder
               </Link>
             </div>
           </DocsSection>
@@ -180,14 +182,14 @@ export default function DocsPage() {
           <DocsSection id="product-status" title="Product status">
             <p>
               The honest split, kept in lockstep with the codebase (the{" "}
-              <Link href="/disclosures">disclosures page</Link> is the
-              compliance rendering of the same facts):
+              <Link href="/disclosures">disclosures page</Link> states
+              the same facts):
             </p>
             <ul className="flex list-none flex-col gap-2 pl-0">
               <StatusItem live>
-                <b className="text-foreground">The interactive demo</b> — the
-                full product on Meridian Robotics, a sample company with a
-                simulated ledger stored in your browser, priced from live
+                <b className="text-foreground">The interactive demo</b> — everything
+                on Meridian Robotics, a sample company with a
+                simulated ledger stored in your browser, priced from real
                 public rates.
               </StatusItem>
               <StatusItem live>
@@ -197,43 +199,40 @@ export default function DocsPage() {
                 a labeled snapshot if an upstream is down.
               </StatusItem>
               <StatusItem live>
-                <b className="text-foreground">Workspaces</b> — accounts
-                (waitlist-gated), organizations with owner / admin / viewer
-                roles and email invitations, a persistent tenant-scoped
-                ledger, and an append-only, CSV-exportable audit log.
+                <b className="text-foreground">Workspaces</b> — for accounts
+                that already exist; new accounts and invitations are closed.
+                Organizations with owner / admin / viewer roles, a persistent
+                tenant-scoped ledger, and an append-only, CSV-exportable audit log.
               </StatusItem>
               <StatusItem live>
                 <b className="text-foreground">Read-only bank connections</b>{" "}
                 — via Plaid: balances and transactions only, no money movement
                 possible. The yield-lost counter and ladder planner compute
-                against your actual cash. Runs against Plaid&apos;s sandbox —
-                labeled in-product — until counsel confirms the privacy
-                footing for production bank data.
-              </StatusItem>
-              <StatusItem live>
-                <b className="text-foreground">Subscription billing</b> —
-                Stripe Checkout and the customer portal, in test mode until
-                counsel review completes.
+                against the connected balances. Runs only against
+                Plaid&apos;s sandbox, which uses made-up banks, and is
+                labeled in-product.
               </StatusItem>
               <StatusItem live={false}>
-                <b className="text-foreground">Moving customer funds</b> —
-                requires a licensed partner (a BaaS/partner bank) or
-                money-transmitter licensing. Transfers exist only in the demo,
-                on simulated data, until that footing exists.
+                <b className="text-foreground">Buying a plan</b> — not
+                offered. The billing code (webhook, customer portal,
+                entitlements) runs in Stripe&apos;s test mode, and there is
+                no checkout.
               </StatusItem>
               <StatusItem live={false}>
-                <b className="text-foreground">
-                  Purchasing T-bills for customers
-                </b>{" "}
-                — requires a broker-dealer partner or registration. The ladder
-                tool is planning math until then.
+                <b className="text-foreground">Moving money</b> — not
+                offered. Transfers exist only in the demo, on simulated data.
+              </StatusItem>
+              <StatusItem live={false}>
+                <b className="text-foreground">Buying T-bills</b> — not
+                offered. Purchases are simulated, and the ladder tool is
+                planning math.
               </StatusItem>
             </ul>
           </DocsSection>
 
           <DocsSection id="the-demo" title="The demo: real vs. simulated">
             <p>
-              The demo runs the same code real balances run on; only the data
+              The demo runs the same code real balances would run on; only the data
               is sample data. Nothing leaves your machine — the demo ledger
               lives in your browser&apos;s local storage, and no real accounts
               exist.
@@ -366,10 +365,10 @@ export default function DocsPage() {
               <h3 className="font-medium">Stack</h3>
               <p>
                 Next.js App Router (Cache Components) · TypeScript strict ·
-                Tailwind + shadcn/ui · Neon Postgres + Drizzle (customer
+                Tailwind + shadcn/ui · Neon Postgres + Drizzle (workspace
                 ledger persistence; the demo ledger stays in-browser) · Clerk
-                (identity + waitlist) · Stripe (billing) · Plaid (read-only
-                bank data) · Vitest + fast-check · Playwright · GitHub
+                (identity) · Stripe (billing, test mode) · Plaid (read-only
+                bank data, sandbox) · Vitest + fast-check · Playwright · GitHub
                 Actions · Vercel.
               </p>
             </div>
@@ -405,13 +404,14 @@ export default function DocsPage() {
               </li>
               <li>
                 <b className="text-foreground">Cards never touch Idle.</b>{" "}
-                Stripe processes payments; Idle stores only subscription
-                status.
+                There is no checkout. The billing code stores only a
+                subscription status from Stripe.
               </li>
               <li>
-                <b className="text-foreground">No trackers.</b> No analytics
-                or advertising trackers exist today; the only cookies are the
-                strictly-necessary authentication cookies. Details in the{" "}
+                <b className="text-foreground">No ad trackers.</b> The site
+                counts page views and a few demo clicks with Vercel&apos;s
+                cookieless analytics, without the amounts you type; the only
+                cookies are the strictly-necessary authentication cookies. Details in the{" "}
                 <Link href="/legal/privacy">Privacy Policy</Link>.
               </li>
             </ul>
@@ -419,46 +419,43 @@ export default function DocsPage() {
 
           <DocsSection id="plans" title="Plans">
             <p>
-              The demo is free forever and never gated. Starter (free) is a
-              real workspace — one organization, two seats, read-only bank
-              balances, yield-lost analytics on real balances. Growth ($49/mo)
-              adds unlimited seats, full audit history with export, and ladder
-              planning on real balances. Scale is sales-assisted for finance
-              teams with security and policy requirements. Every feature on
-              the <Link href="/pricing">pricing page</Link> is explicitly
-              marked <i>live</i> or <i>coming soon</i>, rendered from the same
-              module the server enforces entitlements from — so the pricing
-              copy cannot drift from what the product actually does.
+              The demo is free and open to everyone. The plans are part of the
+              fiction and can&apos;t be bought: Starter (free) has one
+              organization and two seats, Growth ($49/mo) adds unlimited
+              seats, full audit history with export, and ladder planning on
+              connected balances, and Scale is custom. Anything on the{" "}
+              <Link href="/pricing">pricing page</Link> that has no code
+              behind it is marked <i>not built</i>, and the page is rendered
+              from the same module the server enforces entitlements from — so
+              the copy cannot drift from what the code actually does.
             </p>
           </DocsSection>
 
           <DocsSection id="compliance" title="Compliance & disclosures">
             <p>
-              Idle is software. It is not a bank, not a broker-dealer, not an
+              Idle is fictional. It is not a bank, not a broker-dealer, not an
               investment adviser, and not a money transmitter or custodian.
-              It does not hold, move, or invest customer funds, and its
+              It does not hold, move, or invest anyone&apos;s money, and its
               figures are educational math on public data — information, not
               recommendations. An internal compliance document
-              (docs/compliance.md in the source repository) maps exactly what
-              Idle may not claim or do until the right footing exists — a
-              licensed partner or registration — and every marketing surface,
-              this page included, must stay consistent with it. Its public
+              (docs/compliance.md in the source repository) lists what
+              this site may not claim or do, and every page, this one
+              included, must stay consistent with it. Its public
               rendering is the{" "}
               <Link href="/disclosures">product status &amp; disclosures</Link>{" "}
               page, alongside the <Link href="/legal/terms">Terms</Link> and{" "}
-              <Link href="/legal/privacy">Privacy Policy</Link> (all drafts,
-              for review by counsel, and labeled as such).
+              <Link href="/legal/privacy">Privacy Policy</Link> (none of them
+              reviewed by a lawyer, and labeled as such).
             </p>
           </DocsSection>
 
           <DocsSection id="source" title="Source access">
             <p>
-              The Idle codebase is private. Prospective customers and
-              investors doing diligence can request access to the repository —
-              including the architecture decision records and the compliance
-              guardrails — by emailing{" "}
-              <a href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</a>. Every
-              product claim in these docs is checkable against it.
+              The Idle codebase is private. For access to
+              the repository, including the architecture decision records,
+              email{" "}
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Every
+              technical claim in these docs is checkable against it.
             </p>
           </DocsSection>
         </article>

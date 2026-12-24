@@ -1,20 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-test("the landing offers account doors without gating the demo", async ({
+test("the landing offers the demo and sign-in, but no sign-up", async ({
   page,
 }) => {
   await page.goto("/");
 
   // The demo door is still open and unauthenticated…
   await expect(page.getByTestId("open-demo")).toBeVisible();
-  // …alongside the new sign-in / sign-up doors.
+  // …alongside sign-in for accounts that already exist. New ones are closed.
   await expect(page.getByTestId("auth-nav-signin")).toHaveAttribute(
     "href",
     "/sign-in",
   );
-  await expect(page.getByTestId("auth-nav-signup")).toHaveAttribute(
+  await expect(page.getByTestId("auth-nav-demo")).toHaveAttribute(
     "href",
-    "/sign-up",
+    "/dashboard",
   );
 });
 

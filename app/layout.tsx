@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   ),
   title: "Idle",
   description:
-    "Treasury automation for startups — real market rates, T-bill ladders, and transfer controls. Try the interactive demo.",
+    "A treasury automation demo for a made-up company, with real market rates.",
 };
 
 /**
@@ -65,14 +65,17 @@ export default function RootLayout({
           so the landing/demo keep their static, cached behavior. Auth entry
           points and the post-auth landing are configured here so redirects
           resolve the same from server helpers and client components.
+          New accounts are closed (ADR-15), so Clerk's sign-up and waitlist
+          links lead to the demo. Keep both props set: with `signUpUrl`
+          missing, <SignIn> turns into a combined sign-in-or-up form.
         */}
         <ClerkProvider
           appearance={clerkAppearance}
           signInUrl="/sign-in"
-          signUpUrl="/sign-up"
-          waitlistUrl="/waitlist"
+          signUpUrl="/dashboard"
+          waitlistUrl="/dashboard"
           signInFallbackRedirectUrl="/app"
-          signUpFallbackRedirectUrl="/app"
+          signUpFallbackRedirectUrl="/dashboard"
           afterSignOutUrl="/"
         >
           <TooltipProvider>{children}</TooltipProvider>

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, ClockIcon } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
 import { LogoMark } from "@/components/logo";
-import { SiteFooter } from "@/components/site-footer";
+import { FictionNotice } from "@/components/fiction-notice";
+import { DEMO_URL, SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PRICING_TIERS, type TierFeature } from "@/lib/billing";
@@ -12,18 +13,18 @@ import { cn } from "@/lib/utils";
 /**
  * Pricing, rendered straight from the plan catalog (`lib/billing/plans.ts`)
  * so this page can never promise an entitlement the server doesn't enforce.
- * Every feature is explicitly "live" or "coming soon" — the page's job is to
- * be the honest version of the roadmap, not the optimistic one.
+ * Every feature is explicitly built or "not built". Idle is fictional, so no
+ * plan can be bought and every card leads to the demo (ADR-15).
  */
 
 export const metadata: Metadata = {
   title: "Pricing · Idle",
   description:
-    "Idle's plans: a free demo and a free Starter workspace today, Growth for teams, Scale for finance teams with security requirements. Live features and roadmap, clearly separated.",
+    "Sample pricing for Idle, a fictional company. Nothing here is for sale; the interactive demo is free and open to everyone.",
 };
 
 function FeatureLine({ feature }: { feature: TierFeature }) {
-  const soon = feature.status === "coming_soon";
+  const soon = feature.status === "not_built";
   return (
     <li className="flex items-start gap-2 text-sm">
       {soon ? (
@@ -38,7 +39,7 @@ function FeatureLine({ feature }: { feature: TierFeature }) {
         {feature.label}
         {soon && (
           <span className="ml-1.5 rounded-full border px-1.5 py-px align-[1px] text-[10px] uppercase tracking-wide text-muted-foreground">
-            Coming soon
+            Not built
           </span>
         )}
       </span>
@@ -63,11 +64,12 @@ export default function PricingPage() {
             Pricing
           </h1>
           <p className="text-muted-foreground text-pretty">
-            Idle is early, and this page doesn&apos;t pretend otherwise. Every
-            feature below is marked <b>live</b> — shipped and working today —
-            or <b>coming soon</b> — on the roadmap, not yet available. The
-            demo is free forever and never gated.
+            This page shows what Idle&apos;s plans could look like. A check
+            means the feature is built and working in the code; <b>not
+            built</b> means it exists only on this page. The demo is free and
+            open to everyone.
           </p>
+          <FictionNotice>None of these plans can be bought.</FictionNotice>
         </section>
 
         <section
@@ -108,7 +110,7 @@ export default function PricingPage() {
                   ))}
                 </ul>
                 <Link
-                  href={tier.cta.href}
+                  href={DEMO_URL}
                   data-testid={`pricing-cta-${tier.id}`}
                   className={cn(
                     buttonVariants({
@@ -118,7 +120,7 @@ export default function PricingPage() {
                     "w-full",
                   )}
                 >
-                  {tier.cta.label}
+                  Open the demo
                   <ArrowRightIcon data-icon="inline-end" />
                 </Link>
               </CardContent>
@@ -128,13 +130,10 @@ export default function PricingPage() {
 
         <section className="max-w-3xl text-xs text-muted-foreground">
           <p>
-            The fine print, plainly: Idle does not move real money today —
-            transfers and T-bill purchases exist in the demo, on sample data.
-            Connecting real bank accounts starts read-only. Paid plans are
-            billed monthly through Stripe and can be canceled any time from
-            the billing portal; when a subscription ends, the workspace drops
-            back to Starter and nothing is deleted. Sign-ups are currently
-            waitlist-gated.
+            The fine print, plainly: Idle does not move real money — transfers
+            and T-bill purchases exist only in the demo, on sample data. The
+            prices are illustrative, there is no checkout, and new accounts
+            are closed.
           </p>
         </section>
       </main>

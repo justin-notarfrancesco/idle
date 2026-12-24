@@ -25,7 +25,7 @@ export function isPlanId(value: string): value is PlanId {
 
 /**
  * What a plan is allowed to do. `null` means unlimited. Only capabilities
- * that ship today appear here — "coming soon" promises live in the pricing
+ * that are built appear here — "not built" features live in the pricing
  * copy ({@link TierFeature.status}), never in an entitlement.
  */
 export interface PlanEntitlements {
@@ -106,12 +106,12 @@ export function formatMonthlyPrice(cents: bigint): string {
 // can't be sold as live in one file and unenforced in another.
 
 /**
- * `live` means shipped and working today; `coming_soon` means on the roadmap
- * and not yet available. Never mark a feature `live` in the same breath as
- * building it — the flag flips in the PR that ships the real thing
- * (AGENTS.md's honesty rule, applied to pricing).
+ * `live` means built and working in this codebase; `not_built` means it exists
+ * only on the pricing page. Nothing here is for sale either way: Idle is a
+ * fictional company (ADR-15). Never mark a feature `live` before the code that
+ * does it exists.
  */
-export type FeatureStatus = "live" | "coming_soon";
+export type FeatureStatus = "live" | "not_built";
 
 export interface TierFeature {
   readonly label: string;
@@ -125,11 +125,11 @@ export interface PricingTier {
   readonly priceLabel: string;
   readonly blurb: string;
   readonly features: readonly TierFeature[];
-  readonly cta: { readonly label: string; readonly href: string };
   readonly highlight?: boolean;
 }
 
-export const SALES_EMAIL = "justin@notar.nyc";
+/** The contact address for the demo's author. */
+export const CONTACT_EMAIL = "justin@notar.nyc";
 
 export const PRICING_TIERS: readonly PricingTier[] = [
   {
@@ -144,52 +144,44 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       { label: "T-bill ladders and transfer controls on sample data", status: "live" },
       { label: "Yield-lost math on any balance you type", status: "live" },
     ],
-    cta: { label: "Open the demo", href: "/dashboard" },
   },
   {
     id: "starter",
     name: PLANS.starter.name,
     priceLabel: "Free",
-    blurb: "A real workspace for your company: one organization, two seats.",
+    blurb: "What a free plan would be: one organization, two seats.",
     features: [
       { label: "1 organization, 2 seats", status: "live" },
-      { label: "Roles and invitations (owner, admin, viewer)", status: "live" },
+      { label: "Roles (owner, admin, viewer)", status: "live" },
       { label: "Append-only audit log — 90 days of history", status: "live" },
       { label: "Read-only bank balances (via Plaid)", status: "live" },
       { label: "Yield-lost analytics on your real balances", status: "live" },
     ],
-    cta: { label: "Join the waitlist", href: "/waitlist" },
   },
   {
     id: "growth",
     name: PLANS.growth.name,
     priceLabel: formatMonthlyPrice(PLANS.growth.priceMonthlyCents!),
-    blurb: "For teams that run their treasury in Idle every week.",
+    blurb: "What a team plan would add.",
     features: [
       { label: "Everything in Starter", status: "live" },
       { label: "Unlimited seats and organizations", status: "live" },
       { label: "Full audit history, CSV download + export endpoint", status: "live" },
       { label: "Ladder planning on your real balances", status: "live" },
-      { label: "API keys for programmatic access", status: "coming_soon" },
+      { label: "API keys for programmatic access", status: "not_built" },
     ],
-    cta: { label: "Manage your plan in the app", href: "/app/organization" },
     highlight: true,
   },
   {
     id: "scale",
     name: PLANS.scale.name,
-    priceLabel: "Talk to us",
-    blurb: "For finance teams with security and policy requirements.",
+    priceLabel: "Custom",
+    blurb: "What a plan for larger finance teams would add.",
     features: [
       { label: "Everything in Growth", status: "live" },
-      { label: "A direct line to the founding team", status: "live" },
-      { label: "SSO / SAML", status: "coming_soon" },
-      { label: "Custom transfer and approval policies", status: "coming_soon" },
+      { label: "SSO / SAML", status: "not_built" },
+      { label: "Custom transfer and approval policies", status: "not_built" },
     ],
-    cta: {
-      label: "Talk to us",
-      href: `mailto:${SALES_EMAIL}?subject=Idle%20Scale%20plan`,
-    },
   },
 ];
 

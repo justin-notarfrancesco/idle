@@ -4,15 +4,16 @@
  * The signed-in/out affordance for public surfaces (landing header, demo top
  * bar). It reads auth state client-side via `useAuth()` so it never forces the
  * page it sits on to render dynamically — the landing and the demo stay static
- * and cached. Signed out, it offers the doors in; signed in, it points to the
+ * and cached. Signed out, it offers the demo, plus sign-in for accounts that
+ * already exist (new ones are closed: ADR-15); signed in, it points to the
  * workspace and shows Clerk's user menu.
  *
- * Deliberately additive: it opens a path to an account without ever gating the
- * demo. The demo is the top of the funnel and stays zero-friction.
+ * It never gates the demo, which stays open to everyone.
  */
 
 import Link from "next/link";
 import { useAuth, UserButton } from "@clerk/nextjs";
+import { DEMO_URL } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -61,11 +62,11 @@ export function AuthNav({ variant = "full" }: { variant?: "full" | "compact" }) 
         Sign in
       </Link>
       <Link
-        href="/sign-up"
-        data-testid="auth-nav-signup"
+        href={DEMO_URL}
+        data-testid="auth-nav-demo"
         className={cn(buttonVariants({ variant: "default", size: "sm" }))}
       >
-        Get started
+        Open the demo
       </Link>
     </div>
   );
