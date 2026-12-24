@@ -1,6 +1,6 @@
 # Next.js 16 — what's different from your training data
 
-This repo runs **Next.js 16.3.8** with **React 19.2.4**. If your knowledge
+This repo runs **Next.js 16.4.6** with **React 19.2.4**. If your knowledge
 of Next.js is version 13–15, several things you "know" are now wrong. The
 authoritative docs are vendored at **`node_modules/next/dist/docs/`** — when
 in doubt, read the actual guide there, not memory. Key files:
