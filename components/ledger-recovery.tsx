@@ -22,7 +22,7 @@ export function LedgerRecoveryCard({ onReset }: { onReset: () => void }) {
         <p className="text-sm text-muted-foreground">
           The simulated ledger stored in this browser is corrupted and can&apos;t
           be loaded. Resetting regenerates the demo — about six months of
-          Meridian Robotics history, priced from today&apos;s live rates. The
+          Meridian Robotics history, priced from the latest rates. The
           broken data is discarded only when you reset.
         </p>
         <Button size="sm" onClick={onReset} data-testid="ledger-recovery-reset">

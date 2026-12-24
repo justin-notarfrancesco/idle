@@ -3,22 +3,21 @@ import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 import { AuthNav } from "@/components/auth-nav";
 import { LogoMark } from "@/components/logo";
-import { SiteFooter, WAITLIST_URL } from "@/components/site-footer";
+import { FictionNotice } from "@/components/fiction-notice";
+import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { SALES_EMAIL } from "@/lib/billing";
+import { CONTACT_EMAIL } from "@/lib/billing";
 
 /**
- * The company page: the thesis, where the product actually stands, and who
- * is building it. Written for an investor or an early customer who wants
- * the honest version — which is the same version everywhere else on the
- * site, because there is only one version.
+ * The About page: that Idle is fictional, the idea it is built around, which
+ * parts are real, and who made it.
  */
 
 export const metadata: Metadata = {
   title: "About · Idle",
   description:
-    "Idle's thesis: startup treasuries hold idle cash losing real yield. Idle quantifies it today — live rates, real balances read-only via Plaid — and will automate it through licensed partners.",
+    "Idle is a made-up company and a working treasury demo. The rates and the math are real; the money isn't.",
 };
 
 export default function AboutPage() {
@@ -44,34 +43,34 @@ export default function AboutPage() {
             of thousands of dollars a year. Most founders never see that
             number, because nobody shows it to them.
           </p>
+          <FictionNotice>
+            There is nothing to sign up for, buy or invest in.
+          </FictionNotice>
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold tracking-tight">The thesis</h2>
+          <h2 className="text-xl font-semibold tracking-tight">The idea</h2>
           <p className="text-sm text-muted-foreground">
-            Startup treasuries hold idle cash losing real yield.{" "}
+            Idle imagines the company that would fix this.{" "}
             <b className="text-foreground">
-              Idle quantifies it — and will automate it.
+              The math that measures the cost is real; the company that would
+              act on it is not.
             </b>{" "}
-            Quantifying is live today: the yield-lost math runs at live FRED
-            and U.S. Treasury rates, in the{" "}
+            The yield-lost figures use current FRED and U.S. Treasury rates in
+            the{" "}
             <Link href="/dashboard" className="underline">
               interactive demo
-            </Link>{" "}
-            and, for signed-in workspaces, against real balances connected
-            read-only through Plaid. Automating — actually moving cash into
-            T-bill ladders — requires a licensed partner (a partner bank, a
-            broker-dealer), and Idle will not ship it before that footing
-            exists. That ordering is the strategy, not a limitation: read-only
-            insight is the wedge because it needs no custody and earns trust
-            first.
+            </Link>
+            , on a sample company with a simulated ledger. Idle does not
+            hold, move or invest anyone&apos;s money.
           </p>
           <p className="text-sm text-muted-foreground">
-            The product is built like the treasury tool it wants to be:
-            integer-cents money math that reconciles to the cent, transfer
-            controls modeled as a pure state machine with dual approval, an
-            append-only audit log, and the Treasury&apos;s own
-            bond-equivalent-yield formulas rather than approximations.{" "}
+            The code is written to the standard a real treasury tool would
+            need: integer-cents money math that reconciles to the cent,
+            transfer controls modeled as a pure state machine with dual
+            approval, an append-only audit log, and the Treasury&apos;s own
+            bond-equivalent-yield formulas rather than approximations, all
+            covered by automated tests.{" "}
             <Link href="/docs" className="underline">
               Read how it&apos;s built
             </Link>
@@ -81,52 +80,42 @@ export default function AboutPage() {
 
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold tracking-tight">
-            Where the product stands
+            What&apos;s real and what isn&apos;t
           </h2>
           <p className="text-sm text-muted-foreground">
-            We keep one version of the truth, everywhere:{" "}
-            <b className="text-foreground">live today</b> — the full
-            interactive demo on a sample company, live market data, real
-            workspaces with organizations, roles, and an audit log, and
-            read-only bank connections (Plaid sandbox, labeled as such)
-            feeding yield-lost analytics on actual balances.{" "}
-            <b className="text-foreground">Roadmap</b> — custody and money
-            movement through licensed partners, and everything the{" "}
+            <b className="text-foreground">Real</b> — the market rates, the
+            money and yield math, the ledger and transfer rules, and the tests.{" "}
+            <b className="text-foreground">Not real</b> — Idle as a business,
+            Meridian Robotics and everyone in it, every balance and transfer in
+            the demo, and the{" "}
             <Link href="/pricing" className="underline">
               pricing page
-            </Link>{" "}
-            marks &ldquo;coming soon.&rdquo; The precise line between the two
-            is public on the{" "}
+            </Link>
+            , where nothing is for sale. The full list is on the{" "}
             <Link href="/disclosures" className="underline">
               product status &amp; disclosures
             </Link>{" "}
-            page and changes only when the product does.
+            page.
           </p>
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold tracking-tight">Team</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Who made this</h2>
           <Card size="sm">
             <CardContent className="flex flex-col gap-1.5">
               <p className="text-sm font-medium">Justin Notarfrancesco</p>
               <p className="text-sm text-muted-foreground">
-                Founder. Building Idle end to end — product, engineering, and
-                the compliance discipline that keeps the two honest.{" "}
+                Designed and built Idle as a portfolio project: product,
+                engineering and writing.{" "}
                 <a
-                  href={`mailto:${SALES_EMAIL}`}
+                  href={`mailto:${CONTACT_EMAIL}`}
                   className="underline hover:text-foreground"
                 >
-                  {SALES_EMAIL}
+                  {CONTACT_EMAIL}
                 </a>
               </p>
             </CardContent>
           </Card>
-          <p className="text-sm text-muted-foreground">
-            Idle is deliberately early and deliberately honest about it —
-            investors and early customers get the same disclosures page
-            everyone else does. If that&apos;s the kind of treasury company
-            you want to exist, we&apos;d like to talk.
-          </p>
         </section>
 
         <section className="flex flex-wrap items-center gap-3">
@@ -134,16 +123,16 @@ export default function AboutPage() {
             Try the live demo <ArrowRightIcon data-icon="inline-end" />
           </Link>
           <Link
-            href={WAITLIST_URL}
+            href="/treasury#ladder"
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
-            Join the waitlist
+            Build a T-bill ladder
           </Link>
           <a
-            href={`mailto:${SALES_EMAIL}?subject=Idle`}
+            href={`mailto:${CONTACT_EMAIL}?subject=Idle`}
             className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            Or just email us
+            Email me
           </a>
         </section>
       </main>

@@ -16,7 +16,7 @@ const isDev = process.env.NODE_ENV === "development";
  * - Clerk (`*.clerk.accounts.dev`, `*.clerk.com`): clerk-js and its API on
  *   both dev and production instances; `img.clerk.com` serves avatars;
  *   `clerk-telemetry.com` is clerk-js's beacon; Cloudflare Turnstile is
- *   Clerk's bot check on sign-up/waitlist forms.
+ *   Clerk's bot check on its forms.
  * - Plaid (`cdn.plaid.com`): the Link script and the iframe it opens.
  * - Vercel (`va.vercel-scripts.com`): analytics/speed-insights in dev only —
  *   deployed, both load same-origin under `/_vercel/`.
@@ -68,6 +68,15 @@ const nextConfig: NextConfig = {
   // "use cache" + cacheLife (lib/rates relies on this for its 6h SWR cache).
   cacheComponents: true,
   poweredByHeader: false,
+  // Idle is fictional and takes no new accounts (ADR-15). The old waitlist and
+  // sign-up pages lead to the public demo, along with Clerk's nested steps.
+  async redirects() {
+    return ["/waitlist", "/sign-up"].map((path) => ({
+      source: `${path}/:step*`,
+      destination: "/dashboard",
+      permanent: false,
+    }));
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

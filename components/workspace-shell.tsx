@@ -4,7 +4,7 @@
  * The authenticated workspace frame. Same {@link NavShell} the demo uses, but
  * dressed for a real signed-in user: their organizations in the company
  * switcher (real ones — the demo's Meridian switcher never appears here), an
- * honest "Early access" marker instead of the demo badge, the theme toggle,
+ * honest "fictional company" marker instead of the demo badge, the theme toggle,
  * and Clerk's user menu. None of the demo-only chrome appears here — no
  * persona switcher, no demo clock.
  */
@@ -45,11 +45,11 @@ function WorkspaceName() {
   );
 }
 
-function EarlyAccessBadge() {
+function FictionBadge() {
   return (
     <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 text-xs text-muted-foreground">
       <span aria-hidden className="size-1.5 rounded-full bg-chart-1" />
-      <span className="max-sm:hidden">Early access</span>
+      <span className="max-sm:hidden">Demo by a fictional company</span>
     </span>
   );
 }
@@ -68,7 +68,7 @@ export function WorkspaceShell({
     <NavShell
       brandHref="/app"
       nav={NAV}
-      sidebarFooter="Early access"
+      sidebarFooter="Fictional company"
       topBarStart={
         activeOrgId !== null ? (
           <OrgSwitcher orgs={orgs} activeOrgId={activeOrgId} />
@@ -78,7 +78,7 @@ export function WorkspaceShell({
       }
       topBarEnd={
         <>
-          <EarlyAccessBadge />
+          <FictionBadge />
           <ThemeToggle />
           <UserButton />
         </>

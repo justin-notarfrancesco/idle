@@ -54,6 +54,13 @@ one request per 6 hours instead of N (courtesy under free-tier rate limits).
 stale-while-revalidate — users always get an instant cached answer, and
 freshness is displayed per figure ("as of" dates) rather than promised.
 
+**Amended 2026-12-24.** Two assumptions here proved false. A 200 from
+FiscalData did not mean current data (results stopped in October 2026), so
+auctions now come from two Treasury feeds and every value has an age limit.
+And the cache's `expire` did not bound what Vercel served from a prerendered
+route, so `/api/rates` renders per request and static pages revalidate
+against it (`lib/rates/README.md`).
+
 ## ADR-5: A checked-in snapshot backs every upstream value
 
 `lib/rates/snapshot.json` is a captured bundle that any individual upstream
@@ -61,8 +68,8 @@ failure degrades to — per value, not wholesale, so one FRED hiccup doesn't
 take Treasury data down with it. This is why the repo runs with zero API
 keys, why CI never depends on a third party, and why the demo can't be
 bricked by an API change the week someone important looks at it. The honesty
-constraint: the UI must say so (`source: live | mixed | snapshot` drives a
-banner), and a pure-snapshot bundle reports the snapshot's capture time as
+constraint: the UI must say so (`source: live | mixed | stale | snapshot`
+drives a banner), and a pure-snapshot bundle reports the snapshot's capture time as
 `fetchedAt`, never pretending to be fresh.
 
 ## ADR-6: Transfer transitions are pure functions; the store applies outcomes
@@ -158,7 +165,8 @@ manners, not authorization.
 
 Invitations are records first, email second. The `organization_invites` row
 is the source of truth; Clerk's invitation API delivers the email
-best-effort (it also lets invitees through the waitlist gate). If delivery
+best-effort (it also lets invitees through a closed sign-up, which is why
+ADR-15 removed the action that sends them). If delivery
 fails — commonly because the address already has an account — the invite
 still surfaces in-app for any signed-in user whose verified email matches,
 and the UI says exactly which of the two happened. Acceptance requires
@@ -172,6 +180,9 @@ as the books, so "organization created" is every workspace's event zero and
 the activity view is never empty.
 
 ## ADR-12: Billing hangs off the organization, and the webhook is the only writer
+
+> Amended by ADR-15: Idle is fictional, so Checkout is gone and the paid tier
+> will never go live. The data model and the webhook rule still hold.
 
 Stripe subscriptions attach to organizations, not users — the org is the
 tenancy boundary (ADR-10), the seat container, and the thing a finance team
@@ -198,21 +209,14 @@ the export route handler. The Meridian demo is deliberately outside all of
 it — no account, no card, no gate.
 
 Two honesty rules bind this surface: the pricing page marks every feature
-"live" or "coming soon" and the flag flips only in the PR that ships the
-feature; and the paid tier stays in Stripe test mode until counsel has
-reviewed the legal surface. The Terms, Privacy Policy, and disclosures now
-exist as drafts, but drafts marked "for review by counsel" are scaffolding
-for the footing, not the footing — the gate (written down in
-docs/compliance.md's blocked-capabilities table) is the PR that lands
-counsel's revisions and removes the draft banners, and live mode flips no
-earlier than that.
+"live" (built) or "not built", and Stripe stays in test mode.
 
 ## ADR-13: Bank connections are read-only, and the token is the whole threat model
 
 Plaid is the wedge because read-only needs no money-movement footing: Idle
 sees balances and transactions and can never move a cent — there is no
 credential in the system that could. That asymmetry (real insight, zero
-custody risk) is the product thesis, so the integration is built to make it
+custody risk) is the idea the demo is built around, so the integration is built to make it
 provable rather than asserted. The transfer workflow remains demo-only; the
 workspace ladder planner on real balances is planning math with no execution
 path, and its footer says exactly why.
@@ -238,9 +242,9 @@ another system is authoritative for, cached with a `balance_as_of` stamp
 exactly like a rate quote. The daily series the yield-lost math folds is
 reconstructed from the snapshot minus posted transactions
 (`lib/bank/analytics.ts`), pending activity excluded, unknown days counting
-zero — rounding toward modesty, same as the demo. Sandbox-first is a gate,
-not a caveat: `PLAID_ENV=sandbox` until counsel confirms GLBA treatment
-(docs/compliance.md), and the workspace wears a "Sandbox" badge whenever
+zero — rounding toward modesty, same as the demo. Sandbox is a rule, not
+a caveat: `PLAID_ENV` stays `sandbox` because a fictional company must not
+handle real bank data (docs/compliance.md), and the workspace wears a "Sandbox" badge whenever
 that is true, because a simulated bank saying otherwise is the exact
 dishonesty rule this repo exists to not break.
 
@@ -290,7 +294,40 @@ static rendering.
 
 Alongside these: CI audits production dependencies at severity ≥ high on
 every push, a scheduled workflow probes the landing page, demo, and
-waitlist every 15 minutes for a 200 plus a content marker, and product
+pricing page every 15 minutes for a 200 plus a content marker, and product
 analytics stays Vercel Web Analytics (cookieless) with query strings
-stripped in `beforeSend` — pathnames and four named funnel events
+stripped in `beforeSend` — pathnames and three named demo events
 (`components/analytics.tsx`), never user input, ids, or amounts.
+
+## ADR-15: Idle is fictional, so its doors are closed
+
+Idle is a made-up company and a portfolio demo. For a while the site and these
+docs presented it as a real one: a waitlist that collected email addresses, a
+pricing page with a working Stripe Checkout, an investor memo. A small "Demo"
+label is not enough to correct that impression, so the rule is now the
+opposite: every public page says plainly that the company is fictional, using
+one shared sentence (`components/fiction-notice.tsx`) that e2e checks page by
+page.
+
+**Closing sign-up took more than removing a button.** Four paths could bring
+in someone new, and each is shut where it runs:
+
+- `/waitlist` and `/sign-up` redirect to the demo in `next.config.ts`, before
+  any page or auth code runs.
+- `<SignIn>` renders without its combined sign-up mode or sign-up link.
+- The invite action is deleted. A Clerk invitation lets its recipient create
+  an account even when sign-ups are restricted.
+- The Checkout action is deleted. No code creates a Stripe subscription.
+
+`lib/closed-doors.test.ts` fails if any of those calls reappear. The app can't
+be the whole gate, though: Clerk's hosted pages and API accept whatever the
+Clerk dashboard allows, so sign-up mode there must be **Restricted**.
+
+**What stays.** Existing accounts can sign in, and existing test subscriptions
+can be canceled through the portal and are still tracked by the webhook. The
+invite and billing service functions stay too, because their integration tests
+document the ledger's concurrency rules. Nothing was deleted from Clerk, Stripe
+or the database.
+
+**What is still real.** The rates, the money and yield math, the ledger rules
+and the tests. The copy says so, because that is the point of the demo.

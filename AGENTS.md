@@ -6,11 +6,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Agent guide
 
-Idle is a **real company** (treasury automation for startups), not a code
-sample. The Meridian Robotics environment is the public product demo — keep
-it, never gate it, never delete it. Never present a simulated capability as
-live; "demo"/"sandbox" labels come off only in the PR that ships the real
-thing. Nothing in this repo moves real money, and no code path may be added
+Idle is a **fictional company** and a portfolio demo. The rates, the ledger math and the tests are real; the
+company, customers and money are not. Every public page must keep saying so
+(`components/fiction-notice.tsx`), and nobody new may sign up or pay
+(ADR-15). The Meridian Robotics environment is the public demo — keep it,
+never gate it, never delete it. Never present a simulated capability as
+live; never remove a "demo" or "sandbox" label. Nothing in this repo moves real money, and no code path may be added
 that could (docs/compliance.md).
 
 **Start at [docs/agents/README.md](docs/agents/README.md)** — the index of

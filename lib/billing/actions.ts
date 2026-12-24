@@ -1,19 +1,22 @@
 "use server";
 
 /**
- * Billing server actions: send an owner to Stripe Checkout, or into the
- * Stripe customer portal. Like every server action they are untrusted entry
- * points — each re-authenticates, re-reads membership, and checks
+ * The billing server action: send an owner into the Stripe customer portal.
+ * Like every server action it is an untrusted entry point — it
+ * re-authenticates, re-reads membership, and checks
  * `can(role, "manage_billing")` before touching Stripe.
  *
- * Neither action ever changes a plan. Entitlements move only when Stripe's
+ * There is no Checkout action. Idle is fictional and sells nothing (ADR-15),
+ * so no code path starts a subscription; the portal stays so an existing
+ * test subscription can still be canceled.
+ *
+ * The action never changes a plan. Entitlements move only when Stripe's
  * signature-verified webhook lands the subscription state.
  */
 
-import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getDb, schema } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   checkRateLimit,
   logEvent,
@@ -22,8 +25,8 @@ import {
 import { can } from "@/lib/orgs/roles";
 import { requireIdentity } from "@/lib/orgs/server";
 import { getMembership } from "@/lib/orgs/service";
-import { getOrgBilling, ensureBillingCustomer } from "./service";
-import { getStripe, growthPriceId, isBillingConfigured } from "./stripe";
+import { getOrgBilling } from "./service";
+import { getStripe, isBillingConfigured } from "./stripe";
 
 export type BillingFormState =
   | { readonly status: "idle" }
@@ -43,7 +46,7 @@ async function requestOrigin(): Promise<string> {
 
 /**
  * Resolve the caller iff they may manage this org's billing and haven't
- * exhausted the session budget — both actions mint Stripe sessions, so a
+ * exhausted the session budget — the action mints Stripe sessions, so a
  * runaway client would otherwise be minting them by the thousand.
  */
 async function requireBillingManager(
@@ -63,77 +66,6 @@ async function requireBillingManager(
     return { ok: false, state: err(rateLimitMessage(limit.retryAfterSeconds)) };
   }
   return { ok: true, user };
-}
-
-/**
- * Start a Stripe Checkout session that upgrades the organization to Growth.
- * On success this redirects the browser to Stripe; the upgrade itself lands
- * later, via the webhook.
- */
-export async function startGrowthCheckoutAction(
-  _prev: BillingFormState,
-  formData: FormData,
-): Promise<BillingFormState> {
-  const orgId = String(formData.get("orgId") ?? "");
-  const caller = await requireBillingManager(orgId);
-  if (!caller.ok) return caller.state;
-  if (!isBillingConfigured()) {
-    return err(
-      "Billing isn't configured in this environment yet — no card was requested.",
-    );
-  }
-
-  const db = getDb();
-  const existing = await getOrgBilling(db, orgId);
-  if (existing !== null && existing.plan !== "starter") {
-    return err(
-      "This organization is already on a paid plan. Use “Manage billing” instead.",
-    );
-  }
-
-  const origin = await requestOrigin();
-  let checkoutUrl: string;
-  try {
-    const stripe = getStripe();
-    let customerId = existing?.stripeCustomerId;
-    if (customerId === undefined) {
-      const [org] = await db
-        .select({ name: schema.organizations.name })
-        .from(schema.organizations)
-        .where(eq(schema.organizations.id, orgId));
-      if (org === undefined) return err("That organization no longer exists.");
-      const customer = await stripe.customers.create({
-        name: org.name,
-        email: caller.user.email ?? undefined,
-        metadata: { orgId },
-      });
-      customerId = (await ensureBillingCustomer(db, orgId, customer.id))
-        .stripeCustomerId;
-    }
-    const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
-      customer: customerId,
-      line_items: [{ price: growthPriceId(), quantity: 1 }],
-      client_reference_id: orgId,
-      subscription_data: {
-        metadata: {
-          orgId,
-          initiatedBy: caller.user.email ?? caller.user.userId,
-        },
-      },
-      success_url: `${origin}/app/organization?billing=success`,
-      cancel_url: `${origin}/app/organization?billing=canceled`,
-      allow_promotion_codes: true,
-    });
-    if (session.url === null) {
-      return err("Stripe didn't return a checkout link. Try again.");
-    }
-    checkoutUrl = session.url;
-  } catch (error) {
-    logEvent("error", "stripe_checkout_session_failed", { error });
-    return err("Couldn't reach Stripe. Nothing was charged — try again.");
-  }
-  redirect(checkoutUrl);
 }
 
 /**

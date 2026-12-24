@@ -31,6 +31,7 @@ import {
 } from "@/lib/analysis";
 import { formatAsOf } from "@/components/as-of";
 import { formatMoney, money } from "@/lib/money";
+import { isBillStale } from "@/lib/rates/freshness";
 
 const TICK_MS = 250;
 
@@ -83,6 +84,8 @@ export function YieldLostCounter({
   // Pure function of elapsed time — see the module comment and drift test.
   const liveCents = accrualOverMs(balanceCents, rates, Math.max(0, nowMs - dayStartMs));
 
+  const billStale = isBillStale("13-week", bill.asOf, new Date(nowMs));
+
   return (
     <div className="flex flex-col gap-1">
       <div
@@ -101,10 +104,12 @@ export function YieldLostCounter({
             className="text-current"
           />{" "}
           over the trailing 12 months
+          {billStale && ` · at an out-of-date rate (${formatAsOf(bill.asOf)} auction)`}
         </p>
         <HowCalculated
           balanceCents={balanceCents}
           bill={bill}
+          billStale={billStale}
           idleLabel={idleLabel}
           notes={assumptionNotes}
         />
@@ -117,11 +122,13 @@ export function YieldLostCounter({
 function HowCalculated({
   balanceCents,
   bill,
+  billStale,
   idleLabel,
   notes,
 }: {
   balanceCents: bigint;
   bill: BillYield;
+  billStale: boolean;
   idleLabel: string;
   notes: readonly string[];
 }) {
@@ -148,6 +155,7 @@ function HowCalculated({
               <dt className="text-muted-foreground">Could earn</dt>
               <dd className="text-right">
                 {bill.beyPct}% — 13-week T-bill, {formatAsOf(bill.asOf)} auction
+                {billStale && " (out of date)"}
                 ({bill.discountRatePct}% discount → bond-equivalent)
               </dd>
             </div>

@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { TrackedLink } from "@/components/track-link";
 import {
   Dialog,
   DialogContent,
@@ -35,13 +34,14 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { DOCS_URL, WAITLIST_URL } from "@/components/site-footer";
+import { FICTION_NOTICE } from "@/components/fiction-notice";
+import { DOCS_URL } from "@/components/site-footer";
 import { useDemoNow } from "@/components/use-demo-clock";
+import { useSeedRates } from "@/components/rates-provider";
 import {
   selectClockSchedule,
   useLedgerStore,
   type DemoAdvanceReport,
-  type SeedRates,
 } from "@/lib/ledger";
 import { easternInstant } from "@/lib/ledger/calendar";
 
@@ -98,20 +98,18 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
         <DialogHeader>
           <DialogTitle>About this demo</DialogTitle>
           <DialogDescription>
-            This demo runs on a sample ledger with live market rates — moving
-            real money is what Idle is building. Here is exactly where the
-            line sits today.
+            {FICTION_NOTICE} Here is exactly where the line sits.
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-4 flex flex-col gap-4 overflow-y-auto px-4 text-sm">
           <section className="flex flex-col gap-1.5">
             <h3 className="font-medium">Real: the market data</h3>
             <p className="text-muted-foreground">
-              Interest rates are live public data — SOFR and the effective fed
+              Interest rates are real public data — SOFR and the effective fed
               funds rate from FRED, T-bill auction results and the daily yield
               curve from the U.S. Treasury. They are fetched server-side and
-              cached for up to six hours; each figure shows its own
-              &ldquo;as of&rdquo; date.
+              cached for up to six hours. Each figure shows its own
+              &ldquo;as of&rdquo; date and is marked when it is out of date.
             </p>
           </section>
           <section className="flex flex-col gap-1.5">
@@ -122,16 +120,7 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               double-entry ledger seeded in your browser and stored locally —
               about six months of plausible startup history, priced from the
               real rates above. Nothing leaves your machine, and no real
-              accounts exist.{" "}
-              <TrackedLink
-                href={WAITLIST_URL}
-                event="waitlist_cta_clicked"
-                eventLocation="demo_badge"
-                className="underline underline-offset-4 hover:text-foreground"
-              >
-                Sign up for early access
-              </TrackedLink>{" "}
-              to connect real accounts when that ships.
+              accounts exist.
             </p>
           </section>
           <section className="flex flex-col gap-1.5">
@@ -148,8 +137,7 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
           <section className="flex flex-col gap-1.5">
             <h3 className="font-medium">The fine print</h3>
             <p className="text-muted-foreground">
-              This demo moves no real money — Idle does not yet hold, move, or
-              invest customer funds — and nothing in it is investment advice.
+              This demo moves no real money, and nothing in it is investment advice.
               Idle is not affiliated with, or endorsed by, any institution
               mentioned — including the Federal Reserve Bank of
               St.&nbsp;Louis (FRED) and the U.S. Treasury, whose public data it
@@ -169,7 +157,8 @@ function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
   );
 }
 
-export function DemoBadge({ rates }: { rates: SeedRates }) {
+export function DemoBadge() {
+  const rates = useSeedRates();
   // The badge reads the store but never seeds it — every page inside the
   // shell hydrates the ledger; until one has, the controls are dormant.
   const seeded = useLedgerStore((state) => state.seededAt !== null);
@@ -211,7 +200,7 @@ export function DemoBadge({ rates }: { rates: SeedRates }) {
         >
           <InfoIcon className="size-3" />
           <span className="max-sm:hidden">
-            Demo — simulated ledger, live market rates
+            Demo — simulated ledger, real market rates
             {daysAdvanced > 0 && (
               <span className="text-chart-1"> · +{daysAdvanced}d</span>
             )}

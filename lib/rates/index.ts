@@ -6,7 +6,9 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { assembleRatesBundle } from "./bundle";
+import { isBundleExpired, reassessBundle } from "./freshness";
 import type { RatesBundle } from "./types";
 
 export { BILL_TERMS } from "./types";
@@ -14,6 +16,7 @@ export type {
   BillAuction,
   BillTerm,
   RateHistory,
+  RateKey,
   RateObservation,
   RatesBundle,
   RatesSource,
@@ -30,6 +33,11 @@ export const RATES_CACHE_TAG = "rates";
  * upstream traffic can never exceed that cadence no matter how often callers
  * hit this (ARCHITECTURE.md §2). Each payload's `asOf` dates say how old the
  * data itself is; `fetchedAt` says when it was pulled.
+ *
+ * For static pages. `expire` is not a guarantee there: Vercel's page cache
+ * serves a prerendered page, however old, to the first visitor after a quiet
+ * spell. Such pages correct themselves through `RatesProvider`. Anything
+ * already rendering per request should call {@link getCurrentRatesBundle}.
  */
 export async function getRatesBundle(): Promise<RatesBundle> {
   "use cache";
@@ -40,4 +48,17 @@ export async function getRatesBundle(): Promise<RatesBundle> {
   });
   cacheTag(RATES_CACHE_TAG);
   return assembleRatesBundle();
+}
+
+/**
+ * The cached bundle, checked against the clock on every request. Freshness is
+ * re-judged now rather than when the bundle was cached, and a bundle past the
+ * cache's expiry is rebuilt instead of served, whatever the host's cache did.
+ * Request-time only: calling it opts the caller out of prerendering.
+ */
+export async function getCurrentRatesBundle(): Promise<RatesBundle> {
+  await connection();
+  const now = new Date();
+  const cached = await getRatesBundle();
+  return isBundleExpired(cached, now) ? assembleRatesBundle() : reassessBundle(cached, now);
 }

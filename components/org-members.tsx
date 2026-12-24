@@ -2,13 +2,12 @@
 
 /**
  * Organization page client components: the member list (role changes,
- * removal), the invite-by-email form, and the pending-invitation list with
- * revoke. Buttons here are a courtesy — every mutation re-checks the
- * caller's role server-side, and the audit log records each one.
+ * removal) and the pending-invitation list with revoke. Buttons
+ * here are a courtesy — every mutation re-checks the caller's role server-side, and the audit log records each one.
  */
 
-import { MailPlusIcon, XIcon } from "lucide-react";
-import { useActionState, useState, useTransition } from "react";
+import { XIcon } from "lucide-react";
+import { useState, useTransition } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,15 +18,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  inviteMemberAction,
   removeMemberAction,
   revokeInviteAction,
   updateMemberRoleAction,
   type ActionResult,
-  type InviteFormState,
 } from "@/lib/orgs/actions";
 import {
-  INVITABLE_ROLES,
   ORG_ROLES,
   ROLE_DESCRIPTION,
   ROLE_LABEL,
@@ -156,73 +152,6 @@ export function MembersCard({
             {error}
           </p>
         )}
-      </CardContent>
-    </Card>
-  );
-}
-
-const INVITE_IDLE: InviteFormState = { status: "idle" };
-
-export function InviteCard({ orgId }: { orgId: string }) {
-  const [state, formAction, pending] = useActionState(inviteMemberAction, INVITE_IDLE);
-
-  return (
-    <Card data-testid="org-invite-form">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MailPlusIcon className="size-4 text-chart-1" />
-          Invite a teammate
-        </CardTitle>
-        <CardDescription>
-          They&apos;ll get an email invitation; the invite also appears in-app
-          when they sign in with this address.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form action={formAction} className="flex flex-col gap-3">
-          <input type="hidden" name="orgId" value={orgId} />
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="email"
-              name="email"
-              required
-              placeholder="teammate@company.com"
-              data-testid="invite-email"
-              className="h-9 min-w-0 flex-1 rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            />
-            <select
-              name="role"
-              aria-label="Role for the invitation"
-              defaultValue="viewer"
-              data-testid="invite-role"
-              className={`${SELECT_CLASS} h-9`}
-            >
-              {INVITABLE_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {ROLE_LABEL[role]}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" size="lg" disabled={pending} data-testid="invite-submit">
-              {pending ? "Inviting…" : "Send invite"}
-            </Button>
-          </div>
-          {state.status === "error" && (
-            <p role="alert" className="text-[13px] text-negative">
-              {state.message}
-            </p>
-          )}
-          {state.status === "sent" && (
-            <p className="text-[13px] text-muted-foreground" data-testid="invite-result">
-              Invitation emailed to {state.email}.
-            </p>
-          )}
-          {state.status === "recorded" && (
-            <p className="text-[13px] text-muted-foreground" data-testid="invite-result">
-              Invitation recorded for {state.email}. {state.note}
-            </p>
-          )}
-        </form>
       </CardContent>
     </Card>
   );

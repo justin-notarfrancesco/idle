@@ -6,24 +6,19 @@
  * the caller's membership from the database, and checks `can(role, …)`
  * before touching anything — the UI hiding a button is never the boundary.
  *
- * Invitation email delivery is Clerk's, layered best-effort on top of the
- * invite row (which alone decides membership): if Clerk can't email the
- * address — typically because it already has an account — the action says so
- * honestly instead of pretending a message went out. The invitee always sees
- * the pending invite in-app after signing in with that address.
+ * Nothing here invites a new person: Idle is fictional and takes no new
+ * accounts (ADR-15).
  */
 
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
-import { clerkClient } from "@clerk/nextjs/server";
+import { cookies } from "next/headers";
 import { canCreateAnotherOrg, entitlementsFor } from "@/lib/billing/plans";
 import { getOrgPlan, listOwnedOrgPlans } from "@/lib/billing/service";
 import { getDb } from "@/lib/db";
 import { checkRateLimit, rateLimitMessage } from "@/lib/observability";
-import { can, isInvitableRole, isOrgRole, type OrgRole } from "./roles";
+import { can, isOrgRole, type OrgRole } from "./roles";
 import {
   acceptInvite,
-  createInvite,
   createOrganization,
   declineInvite,
   getMembership,
@@ -37,14 +32,6 @@ import { ACTIVE_ORG_COOKIE, requireIdentity } from "./server";
 export type ActionResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly message: string };
-
-export type InviteFormState =
-  | { readonly status: "idle" }
-  | { readonly status: "error"; readonly message: string }
-  /** Recorded and a Clerk invitation email went out. */
-  | { readonly status: "sent"; readonly email: string }
-  /** Recorded; no email could be sent — the invite shows up in-app. */
-  | { readonly status: "recorded"; readonly email: string; readonly note: string };
 
 export type CreateOrgFormState =
   | { readonly status: "idle" }
@@ -60,7 +47,7 @@ const SERVICE_ERROR_MESSAGE: Record<OrgServiceError, string> = {
   member_not_found: "That member no longer exists.",
   last_owner: "An organization needs at least one owner.",
   seat_limit:
-    "This organization's plan is out of seats. Upgrade to Growth for unlimited seats.",
+    "This organization's plan is out of seats, and plans can't be upgraded in this demo.",
 };
 
 function fail(message: string): { ok: false; message: string } {
@@ -69,14 +56,12 @@ function fail(message: string): { ok: false; message: string } {
 
 /**
  * Spend against the caller's rate budget (ADR-14): the exhausted-budget
- * sentence, or null to proceed. Invitations draw on their own hourly rule
- * because each one can send an email.
+ * sentence, or null to proceed.
  */
 async function overLimit(
   userId: string,
-  rule: "org_write" | "org_invite" = "org_write",
 ): Promise<string | null> {
-  const limit = await checkRateLimit(rule, userId);
+  const limit = await checkRateLimit("org_write", userId);
   return limit.ok ? null : rateLimitMessage(limit.retryAfterSeconds);
 }
 
@@ -121,7 +106,7 @@ export async function createOrgAction(
     return {
       status: "error",
       message:
-        "The Starter plan includes one organization. Upgrade one of yours to Growth to create more.",
+        "The Starter plan includes one organization, and plans can't be upgraded in this demo.",
     };
   }
   const orgId = await createOrganization(getDb(), { name, owner: user });
@@ -145,79 +130,10 @@ export async function switchOrgAction(orgId: string): Promise<ActionResult> {
 // ---------------------------------------------------------------------------
 // Invitations
 
-/** Just enough syntax checking to catch typos; Clerk verifies for real. */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export async function inviteMemberAction(
-  _prev: InviteFormState,
-  formData: FormData,
-): Promise<InviteFormState> {
-  const user = await requireIdentity();
-  if (user === null) return { status: "error", message: "Sign in first." };
-  const orgId = String(formData.get("orgId") ?? "");
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const role = String(formData.get("role") ?? "");
-
-  const membership = await getMembership(getDb(), orgId, user.userId);
-  if (membership === null || !can(membership.role, "invite_members")) {
-    return { status: "error", message: "Only owners and admins can invite." };
-  }
-  const limited = await overLimit(user.userId, "org_invite");
-  if (limited !== null) return { status: "error", message: limited };
-  if (!EMAIL_SHAPE.test(email) || email.length > 254) {
-    return { status: "error", message: "That doesn't look like an email address." };
-  }
-  if (!isInvitableRole(role)) {
-    return { status: "error", message: "Pick a role for the invitation." };
-  }
-  if (user.emails.includes(email)) {
-    return { status: "error", message: "That's you — no need for an invitation." };
-  }
-
-  // The plan's seat entitlement rides into the transaction, where it is
-  // checked under the org row lock — the gate lives server-side, with the
-  // mutation.
-  const seatLimit = entitlementsFor(await getOrgPlan(getDb(), orgId)).maxSeats;
-  const result = await createInvite(getDb(), {
-    orgId,
-    email,
-    role,
-    actor: user,
-    seatLimit,
-  });
-  if (!result.ok) {
-    return { status: "error", message: SERVICE_ERROR_MESSAGE[result.error] };
-  }
-  revalidateWorkspace();
-
-  // Delivery is best-effort on top of the recorded invite. Clerk refuses to
-  // invite an address that already has an account — that's fine: the invite
-  // is waiting in-app for them.
-  try {
-    const client = await clerkClient();
-    await client.invitations.createInvitation({
-      emailAddress: email,
-      redirectUrl: `${await requestOrigin()}/app`,
-      publicMetadata: { idleOrgId: orgId, idleInviteId: result.value.id },
-      ignoreExisting: true,
-    });
-    return { status: "sent", email };
-  } catch {
-    return {
-      status: "recorded",
-      email,
-      note: "No email went out — most likely they already have an account. The invitation will appear when they sign in with this address.",
-    };
-  }
-}
-
-async function requestOrigin(): Promise<string> {
-  const headerStore = await headers();
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  if (host === null) return "http://localhost:3000";
-  const proto = headerStore.get("x-forwarded-proto") ?? "https";
-  return `${proto}://${host}`;
-}
+// There is no action that sends an invitation. A Clerk invitation lets its
+// recipient create an account even while sign-ups are closed, and Idle takes
+// no new accounts (ADR-15). Invitations that already exist can still be
+// revoked, accepted or declined.
 
 export async function revokeInviteAction(
   orgId: string,

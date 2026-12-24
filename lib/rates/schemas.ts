@@ -81,6 +81,29 @@ export const fiscalAuctionsResponseSchema = z.object({
 
 export type FiscalAuctionRow = z.infer<typeof fiscalAuctionRowSchema>;
 
+// ------------------------------------------------ TreasuryDirect (TA_WS)
+
+/**
+ * One bill from TreasuryDirect's `securities/auctioned`. Its field names
+ * differ from FiscalData's: `competitiveAuctionCloseDate` is the auction date
+ * and `highRate` is the high discount rate (when `competitiveBidExpression`
+ * is `"Rate"`). Empty string means "no value yet"; dates carry a midnight time.
+ */
+export const treasuryDirectRowSchema = z.object({
+  cusip: z.string(),
+  type: z.string(),
+  securityTerm: z.string(),
+  cashManagementBill: z.string(),
+  competitiveBidExpression: z.string(),
+  competitiveAuctionCloseDate: z.string().nullable(),
+  issueDate: z.string().nullable(),
+  maturityDate: z.string().nullable(),
+  highRate: z.string().nullable(),
+  investmentRate: z.string().nullable(),
+});
+
+export const treasuryDirectResponseSchema = z.array(treasuryDirectRowSchema);
+
 // ------------------------------------------------------- Bundle / snapshot
 
 export const rateObservationSchema = z.object({

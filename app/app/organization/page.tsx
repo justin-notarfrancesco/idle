@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BillingCard } from "@/components/billing-card";
 import {
-  InviteCard,
   MembersCard,
   PendingInvitesCard,
   RolesCard,
@@ -19,28 +18,22 @@ import { listMembers, listPendingInvites } from "@/lib/orgs/service";
 export const metadata: Metadata = { title: "Organization · Idle" };
 
 /**
- * The active organization's team page: members and their roles, invitations
- * by email, and the role explainer. What renders as editable follows the
- * caller's role, but the server actions re-check on every mutation — this
+ * The active organization's team page: members and their roles, any open
+ * invitations (new ones are closed: ADR-15), and the role explainer. What
+ * renders as editable follows the caller's role, but the server actions re-check on every mutation — this
  * page is a view of the rules, not their enforcement.
  */
-export default async function OrganizationPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ billing?: string }>;
-}) {
+export default async function OrganizationPage() {
   const context = await getOrgContext();
   if (context === null || context.active === null) redirect("/app");
   const { active, user } = context;
 
   const db = getDb();
-  const [members, pendingInvites, billing, { billing: billingParam }] =
-    await Promise.all([
-      listMembers(db, active.orgId),
-      listPendingInvites(db, active.orgId),
-      getBillingForOrg(active.orgId),
-      searchParams,
-    ]);
+  const [members, pendingInvites, billing] = await Promise.all([
+    listMembers(db, active.orgId),
+    listPendingInvites(db, active.orgId),
+    getBillingForOrg(active.orgId),
+  ]);
 
   const manage = can(active.role, "manage_members");
   const invite = can(active.role, "invite_members");
@@ -59,12 +52,6 @@ export default async function OrganizationPage({
           "en-US",
           { dateStyle: "medium" },
         ).format(new Date(billing.currentPeriodEnd))}.`;
-  const checkoutNotice =
-    billingParam === "success"
-      ? ("success" as const)
-      : billingParam === "canceled"
-        ? ("canceled" as const)
-        : null;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8">
@@ -86,7 +73,6 @@ export default async function OrganizationPage({
         planId={plan.id}
         planName={plan.name}
         statusLine={`${seatsLine}${renewalLine}`}
-        checkoutNotice={checkoutNotice}
         canManage={can(active.role, "manage_billing")}
         billingConfigured={isBillingConfigured()}
       />
@@ -97,8 +83,6 @@ export default async function OrganizationPage({
         canManage={manage}
         members={members}
       />
-
-      {invite && <InviteCard orgId={active.orgId} />}
 
       {pendingInvites.length > 0 && (
         <PendingInvitesCard

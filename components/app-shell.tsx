@@ -21,7 +21,6 @@ import { DemoTour } from "@/components/demo-tour";
 import { NavShell, type NavItem } from "@/components/nav-shell";
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
-import type { SeedRates } from "@/lib/ledger";
 
 const NAV: readonly NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutGridIcon },
@@ -33,14 +32,10 @@ const NAV: readonly NavItem[] = [
 export function AppShell({
   children,
   banner,
-  rates,
 }: {
   children: React.ReactNode;
   /** Degraded-mode strip rendered under the top bar (e.g. snapshot mode). */
   banner?: React.ReactNode;
-  /** Live rates for the badge's time controls — advancing time prices the
-   * skipped days' activity from the same bundle the pages seed with. */
-  rates: SeedRates;
 }) {
   return (
     <NavShell
@@ -50,7 +45,7 @@ export function AppShell({
       topBarStart={<CompanySwitcher />}
       topBarEnd={
         <>
-          <DemoBadge rates={rates} />
+          <DemoBadge />
           <PersonaSwitcher />
           <ThemeToggle />
           <AuthNav variant="compact" />

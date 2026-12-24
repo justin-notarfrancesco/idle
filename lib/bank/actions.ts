@@ -9,7 +9,7 @@
  *
  * Scope discipline: these actions read balances and transactions. Nothing
  * here — or anywhere — can move money through a connected account; the
- * transfer workflow exists only in the demo until a licensed partner ships
+ * transfer workflow is simulated and exists only in the demo
  * (docs/compliance.md). Access tokens are encrypted before they touch the
  * database and never logged; failures surface as sentences, never as raw
  * Plaid errors (which carry credentials).

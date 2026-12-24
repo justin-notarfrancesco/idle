@@ -28,8 +28,9 @@ Two parallel app surfaces exist — don't confuse them:
 
 - **`app/(app)/…`** (route group, no URL segment) = the **public Meridian
   demo**. No auth, ledger seeded in localStorage, simulated transfers.
-- **`app/app/…`** (literal `/app` path) = the **authenticated customer
-  workspace**. Clerk-gated, Postgres ledger, real orgs/billing/bank data.
+- **`app/app/…`** (literal `/app` path) = the **authenticated
+  workspace**, for accounts that already exist. Clerk-gated, Postgres ledger,
+  orgs, test-mode billing, sandbox bank data.
 
 | URL | File | Access | Notes |
 | --- | --- | --- | --- |
@@ -42,17 +43,17 @@ Two parallel app surfaces exist — don't confuse them:
 | `/app/treasury` | `app/app/treasury/page.tsx` | auth | Real-balance analytics + planner (Growth-gated planning) |
 | `/app/transfers` | `app/app/transfers/page.tsx` | auth | Persistent-ledger transfers |
 | `/app/activity` | `app/app/activity/page.tsx` | auth | Org audit log (retention/export are plan-gated) |
-| `/app/organization` | `app/app/organization/page.tsx` | auth | Org settings, members, invites, billing, bank connections |
-| `/about` | `app/about/page.tsx` | public | Investor-facing thesis + team |
-| `/pricing` | `app/pricing/page.tsx` | public | Renders from `lib/billing/plans.ts` — never hardcode plan copy |
+| `/app/organization` | `app/app/organization/page.tsx` | auth | Org settings, members, pending invites, plan (nothing can be bought) |
+| `/about` | `app/about/page.tsx` | public | That Idle is fictional, the idea, what's real, who made it |
+| `/pricing` | `app/pricing/page.tsx` | public | Illustrative; renders from `lib/billing/plans.ts` — never hardcode plan copy |
 | `/docs` | `app/docs/page.tsx` | public | Public "how it's built" docs (repo is private) — hardcoded TSX, does **not** render `docs/*.md` |
 | `/disclosures` | `app/disclosures/page.tsx` | public | Product status + required disclosures |
-| `/legal/terms`, `/legal/privacy` | `app/legal/*/page.tsx` | public | Drafts marked "for review by counsel" |
+| `/legal/terms`, `/legal/privacy` | `app/legal/*/page.tsx` | public | Carry the fictional-company notice; not reviewed by a lawyer |
 | `/share` | `app/share/page.tsx` | public | Shareable yield-lost card; **encodes cash amounts in query params** (why analytics strips query strings) |
-| `/waitlist` | `app/waitlist/page.tsx` | public | Clerk `<Waitlist />` |
-| `/sign-in`, `/sign-up` | `app/sign-(in\|up)/[[...]]/page.tsx` | public | Branded Clerk pages |
+| `/waitlist`, `/sign-up` | `next.config.ts` `redirects()` | public | Redirect to `/dashboard`; new accounts are closed (ADR-15) |
+| `/sign-in` | `app/sign-in/[[...sign-in]]/page.tsx` | public | Branded Clerk page, sign-in only |
 | `/debug` | `app/debug/page.tsx` | ⚠️ public | Live, unlinked, unauthenticated — known issue, slated for gating/removal |
-| `/api/rates` | `app/api/rates/route.ts` | public | Serves the cached rates bundle |
+| `/api/rates` | `app/api/rates/route.ts` | public | Serves the cached rates bundle, age-checked per request — must never be prerendered |
 | `/api/og` | `app/api/og/route.tsx` | public | OG image generation |
 | `/api/orgs/[orgId]/audit/export` | `.../export/route.ts` | auth | CSV export; plan-gated + rate-limited |
 | `/api/webhooks/stripe` | `app/api/webhooks/stripe/route.ts` | signature | **Only writer of subscription state** |
@@ -71,7 +72,7 @@ server entry points. Per-module READMEs have file-by-file tables; highlights:
 | Module | Owns | Key files |
 | --- | --- | --- |
 | `lib/money` | bigint-cent arithmetic, formatting, T-bill yield math (31 CFR 356), banking-day calendar | `money.ts` (`allocate`!), `yield.ts`, `dates.ts`, `format.ts` |
-| `lib/rates` | Server-only FRED/Treasury clients, zod schemas, snapshot fallback, the one `"use cache"` bundle | `index.ts` (cache), `fred.ts`, `treasury.ts`, `bundle.ts`, `snapshot.json` |
+| `lib/rates` | Server-only FRED/Treasury clients, zod schemas, snapshot fallback, the one `"use cache"` bundle, age limits | `index.ts` (cache), `fred.ts`, `treasury.ts`, `bundle.ts`, `freshness.ts`, `snapshot.json` |
 | `lib/analysis` | Opportunity-cost math (the headline number), daily balance series, ladder math | `opportunity-cost.ts`, `balances.ts`, `ladder.ts` |
 | `lib/ledger` | Double-entry domain: accounts, journal, audit, **pure transfer state machine**, demo store + Postgres backend | `transfers.ts`, `backend.ts` (interface), `store.ts` (demo/Zustand), `postgres.ts`, `server.ts`, `seed.ts` |
 | `lib/db` | Drizzle schema + client. Only `lib/ledger/postgres.ts` and `lib/orgs`/`lib/billing`/`lib/bank` services may query it | `schema.ts`, `client.ts` (env-free), `index.ts` (server-only) |
@@ -101,7 +102,7 @@ in), `index.ts` = client-safe exports only.
   `org-invites.tsx`, `org-switcher.tsx`, `create-org-form.tsx`,
   `billing-card.tsx`, `bank/` (Plaid Link UI).
 - **Chrome/shared**: `app-shell.tsx` (demo), `nav-shell.tsx`,
-  `site-footer.tsx`, `auth-nav.tsx`, `logo.tsx`, `theme-toggle.tsx`,
+  `site-footer.tsx`, `fiction-notice.tsx`, `auth-nav.tsx`, `logo.tsx`, `theme-toggle.tsx`,
   `demo-badge.tsx`, `snapshot-banner.tsx` (rates degradation banner),
   `as-of.tsx`, `money-text.tsx`, `stat-card.tsx`, `rate-stat.tsx`,
   `sparkline.tsx`, `yield-curve-mini.tsx`.
@@ -140,7 +141,8 @@ Append-only tables (trigger-enforced — never try to UPDATE/DELETE):
 | PII scrubbing patterns | `lib/observability/scrub.ts` |
 | Funnel analytics events | `components/analytics.tsx` (closed union) |
 | Demo seed data | `lib/ledger/seed.ts` (deterministic — tests/screenshots depend on it) |
-| Sales/contact email | `SALES_EMAIL` in `lib/billing/plans.ts` |
+| The fictional-company notice | `components/fiction-notice.tsx` (one sentence, used everywhere) |
+| Contact email | `CONTACT_EMAIL` in `lib/billing/plans.ts` |
 | Uptime probe URLs | `.github/workflows/uptime.yml` (`UPTIME_BASE_URL` fallback) |
 
 ## Search tips

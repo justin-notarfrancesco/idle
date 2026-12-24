@@ -1,21 +1,24 @@
 # State of play
 
-**Written 2026-07-19, updated 2026-07-20.** This file goes stale — verify anything
+**Written 2026-07-19, updated 2026-12-24.** This file goes stale — verify anything
 load-bearing against `git log`, the branch list, and `docs/qa.md`, and
 update this file when you ship something that changes it.
 
 ## What Idle is
 
-Treasury automation for startups, pivoted from portfolio demo to real
-company. Production: **https://idle-woad.vercel.app** (custom domain is a
-pending roadmap item). Public interactive demo (sample company: Meridian
-Robotics) + authenticated customer workspace. Nothing moves real money;
-real money movement is blocked on a licensed partner
-(docs/compliance.md).
+A **fictional** treasury automation company, built as a portfolio demo.
+The rates, the ledger math and the tests are real; the
+company, customers and money are not. Earlier docs and copy called it a real
+company; that was corrected on 2026-12-24 (ADR-15). Production:
+**https://idle-woad.vercel.app**. Public interactive demo (sample company:
+Meridian Robotics) + a sign-in-only workspace for accounts that already
+exist. Nothing moves real money (docs/compliance.md).
 
 ## Shipped (Phase 1 — all merged to `main`)
 
-Each landed as a `prompt-N-*` branch/PR, in order:
+Each landed as a `prompt-N-*` branch/PR, in order. This is history: items
+1, 3, 7 and 9 and the sign-up, invite and checkout parts of 2, 5 and 6 were
+undone by the change in the next section.
 
 1. Company reframe of all public copy (demo stays, labeled honestly).
 2. Clerk auth + the `/app` workspace — `proxy.ts`, resource-based
@@ -39,6 +42,18 @@ Each landed as a `prompt-N-*` branch/PR, in order:
     rate-limit verification drill, org-switcher fixes, Neon preview-branch
     cleanup (PR-close too), UI polish (PR #13, merged 2026-07-19).
 
+## Fictional-company change (2026-12-24, ADR-15)
+
+- Every public page carries the notice in `components/fiction-notice.tsx`.
+- `/waitlist` and `/sign-up` redirect to `/dashboard` (`next.config.ts`).
+- The invite and Checkout server actions are deleted, so no code path creates
+  an account or a subscription. `lib/closed-doors.test.ts` keeps it that way.
+- Sign-in, the workspace, the Stripe webhook and the billing portal still work
+  for accounts that already exist. No data was deleted.
+- Clerk itself must also refuse new accounts: set **Restricted** sign-up mode
+  in the Clerk dashboard. At the time of the change it was `waitlist` with 0
+  entries, 0 pending invitations and 1 user.
+
 ## In flight right now
 
 - **`agent-docs`** (this branch) — adds `docs/agents/`; also carries
@@ -61,8 +76,8 @@ the activation branch that carried the verification merged as PR #13:
    `/api/rates` reports `source: "live"`); still absent from the
    Development env and `.env.local`, so local dev serves `mixed`.
 2. Clerk **waitlist mode** — **ON** (frontend API reports
-   `sign_up.mode: "waitlist"`); verified the demo, `/share`, and
-   `/waitlist` stay reachable signed-out.
+   `sign_up.mode: "waitlist"`, re-checked 2026-12-24). Restricted mode should
+   replace it; see the fictional-company section above.
 3. Neon CI secrets — **present since 2026-07-16**; the per-PR db job
    verified green (branch `ci/pr-12`). Gotcha: the Neon-Vercel integration
    also creates a `preview/<branch>` DB branch per preview deploy and the
@@ -78,39 +93,44 @@ the activation branch that carried the verification merged as PR #13:
 
 Also: production currently runs the Clerk **development** instance
 (`pk_test`) — the Clerk production instance requires the custom domain
-that hasn't landed yet.
+that was never set up.
+
+## Rates: stale-data incident (fixed 2026-12-24)
+
+FiscalData's `auctions_query` has published no bill results since the
+2026-10-15 auctions, so the site showed the 2026-10-13 13-week rate as live
+for ten weeks. Auctions now also come from TreasuryDirect, every value has an
+age limit, and `/api/rates` is no longer prerendered. Details and limits:
+[lib/rates/README.md](../../lib/rates/README.md). FiscalData is still read, so
+it resumes by itself if Treasury fixes it.
 
 ## Known issues / debt
 
 - **`/debug` is live, unlinked, and unauthenticated in production.** Its
-  fate (gate/dev-only/delete) is a decision for the founder — flag it, do
+  fate (gate/dev-only/delete) is a decision for Justin — flag it, do
   not silently ship changes that depend on it.
-- Hardcoded identity: prod URLs point at `idle-woad.vercel.app`; sales
-  contact is a personal address (`SALES_EMAIL` in `lib/billing/plans.ts`,
-  `notar.nyc` appears in several places) — a custom-domain + branded-email
-  sweep is a planned roadmap item; don't spread new hardcoded URLs.
+- Hardcoded identity: prod URLs point at `idle-woad.vercel.app`; the
+  contact is Justin's own address (`CONTACT_EMAIL` in
+  `lib/billing/plans.ts`); don't spread new hardcoded URLs.
 - `public/screenshot-dashboard-{light,dark}.png` predate the logo pass.
 - No `app/sitemap.ts` / `app/robots.ts` yet (planned; keep `/app`,
   `/debug`, auth routes, and `/share` out of any index — `/share` carries
   cash amounts in query params).
-- Stripe is **test mode** and Plaid is **sandbox** deliberately — gated on
-  legal entity + counsel review, not on engineering. Do not "fix" this.
+- Stripe is **test mode** and Plaid is **sandbox** deliberately, and
+  permanently: Idle is fictional. Do not "fix" this.
 
-## Roadmap (summary)
+## Roadmap
 
-The full sequenced prompt pack is `docs/prompts.md` — **local-only,
-gitignored** (ask the founder if missing). Broad strokes:
+Idle is a portfolio demo, so there is no company roadmap: no legal entity,
+counsel, fundraising, live billing, marketing launch or paid acquisition. The
+old prompt pack in `docs/prompts.md` (local-only, gitignored) planned those and
+is superseded.
 
-- **Phase 2 (polish)**: activation sweep (merged, PR #13) → custom domain →
-  full-surface UX audit (incl. `/debug` fix) → first-run workspace
-  onboarding → SEO/sitemap/changelog → quality regression sweep.
-- **Phase 3 (company)**: entity formation memo → counsel engagement →
-  billing go-live (hard-gated on entity + counsel) → marketing launch →
-  paid-acquisition experiments → ops stack → **deletion flows** (build the
-  erasure mechanisms the Privacy Policy already promises; soft-delete +
-  anonymize, never purging append-only books).
+What could still be worth doing, all of it demo quality:
 
-Sequencing rules that bind agents: legal gates before money gates (entity →
-counsel → Stripe live); domain before anything origin-sensitive (auth,
-billing, Plaid break silently on origin mismatch); the demo is never
-collateral damage.
+- decide what happens to `/debug`
+- retake the dashboard screenshots
+- add `app/sitemap.ts` and `app/robots.ts`
+- a UX and accessibility pass over the public pages
+
+The demo is never collateral damage.

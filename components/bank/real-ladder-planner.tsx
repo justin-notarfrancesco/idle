@@ -41,8 +41,8 @@ export function RealLadderPlanner({
           <span className="flex items-start gap-1.5">
             <InfoIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             <span>
-              Planning only — executing purchases requires a licensed
-              broker-dealer partner, which is on the roadmap.
+              Planning only. Idle is a fictional company and never buys
+              T-bills.
             </span>
           </span>
           <Link

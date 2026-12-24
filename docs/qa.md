@@ -149,13 +149,14 @@ with the corresponding keys — re-run this section when they're configured.
 
 ## Accounts & auth (Clerk)
 
-- [x] Landing offers sign-in/sign-up doors without gating the demo
+- [x] Landing offers the demo and sign-in, and no sign-up
       (`auth.spec`)
 - [x] `/sign-in` renders the branded auth screen (`auth.spec`)
 - [x] `/dashboard` (demo) stays public signed-out; `/app` redirects to
       sign-in (`auth.spec`)
-- [ ] Sign up → land in `/app` → create an organization → org appears in
-      the switcher and as audit event zero
+- [ ] Existing account signs in → `/app` → create an organization → org
+      appears in the switcher and as audit event zero (sign-up was removed
+      2026-12-24, ADR-15)
 - [x] Waitlist mode on (Clerk dashboard): sign-up gated, but demo, landing,
       `/share`, and `/waitlist` all reachable signed-out — verified
       2026-07-19: the instance reports `sign_up.mode = "waitlist"` via
@@ -166,15 +167,10 @@ with the corresponding keys — re-run this section when they're configured.
 
 ## Organizations, roles, billing (Stripe)
 
-- [ ] Invite a teammate (viewer) → invite email or in-app pending invite →
-      accept with the invited address only; viewer cannot initiate
+- [ ] Viewer cannot initiate
       transfers or manage billing/bank connections
-- [ ] Starter org at 2 seats: third invite refused with the upgrade
-      sentence; Growth org invites freely
-- [x] Pricing page separates live features from coming soon (`pricing.spec`)
-- [ ] Growth checkout (test card) → signed webhook lands → plan flips, one
-      `org` audit event, entitlements (export, retention, seats) follow
-- [ ] Customer portal cancel → webhook lands → org back on Starter
+- [x] Pricing page separates built features from not built (`pricing.spec`)
+- [ ] Existing test subscription: customer portal cancel → webhook lands → org back on Starter
 - [ ] Webhook with a bad signature → 400, no state change
 
 ## Bank connections (Plaid sandbox)
@@ -232,12 +228,10 @@ with the corresponding keys — re-run this section when they're configured.
       watch the `uptime` issue open; restore the var and watch the next
       green run close it
 - [x] Analytics is cookieless; tracked URLs carry no query strings; funnel
-      events (`demo_opened`, `waitlist_cta_clicked`, `demo_ladder_built`,
+      events (`demo_opened`, `demo_ladder_built`,
       `demo_transfer_approved`) carry no user input, ids, or amounts
       (by construction — `components/analytics.tsx` is the closed event set)
-- [ ] After a week of traffic: waitlist conversion (CTA click → `/waitlist`
-      view → Clerk signup count) and demo engagement readable in Vercel
-      Analytics — the docs/pitch.md traction numbers
+- [ ] After a week of traffic: demo engagement readable in Vercel Analytics
 
 # Activation sweep (2026-07-19)
 

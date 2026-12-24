@@ -14,8 +14,8 @@ import Stripe from "stripe";
 /**
  * True when billing can work end to end. All three secrets are required
  * together on purpose: a secret key without a webhook secret takes a card
- * and then never lands the plan, and one without a Price id can't open
- * Checkout at all. Half-configured billing is worse than none, so the
+ * and then never lands the plan, and one without a Price id has no Growth
+ * plan to manage. Half-configured billing is worse than none, so the
  * surfaces say "not configured" instead — the same all-or-nothing rule as
  * `isBankDataConfigured`.
  */
@@ -41,17 +41,6 @@ export function getStripe(): Stripe {
     globalForStripe.__idleStripe = new Stripe(key);
   }
   return globalForStripe.__idleStripe;
-}
-
-/** The Stripe Price id Checkout charges for Growth (monthly). */
-export function growthPriceId(): string {
-  const id = process.env.STRIPE_PRICE_GROWTH_MONTHLY;
-  if (id === undefined || id === "") {
-    throw new Error(
-      "STRIPE_PRICE_GROWTH_MONTHLY is not set — create a recurring Price for the Growth plan and set its id (see .env.example)",
-    );
-  }
-  return id;
 }
 
 /** The signing secret the webhook route verifies every event against. */

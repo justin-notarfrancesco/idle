@@ -12,8 +12,21 @@ import {
   type FredSeriesHistory,
 } from "./fred";
 import { loadSnapshot } from "./snapshot";
-import { fetchRecentBillAuctions, fetchParYieldCurve } from "./treasury";
-import type { RateHistory, RatesBundle, RatesSource } from "./types";
+import { describeSource, staleRates } from "./freshness";
+import {
+  fetchParYieldCurve,
+  fetchRecentBillAuctions,
+  fetchTreasuryDirectBillAuctions,
+  newestPerTerm,
+} from "./treasury";
+import {
+  BILL_TERMS,
+  type BillAuction,
+  type RateHistory,
+  type RateKey,
+  type RatesBundle,
+  type RatesData,
+} from "./types";
 
 export interface AssembleOptions {
   /** Defaults to `process.env.FRED_API_KEY`; FRED is skipped when absent. */
@@ -26,30 +39,42 @@ export interface AssembleOptions {
 
 /**
  * Fetch everything the dashboard needs, falling back to the snapshot per
- * value. `source` reports the aggregate: `"live"` (all upstream), `"snapshot"`
- * (all fallback — e.g. no key and Treasury down), or `"mixed"`.
+ * value. `source` reports the aggregate, judged on each value's own date and
+ * origin (freshness.ts) — never on whether a request succeeded.
  */
 export async function assembleRatesBundle(options: AssembleOptions = {}): Promise<RatesBundle> {
   const { fetchImpl = fetch, now = () => new Date() } = options;
   const fredApiKey = options.fredApiKey ?? process.env.FRED_API_KEY;
   const snapshot = loadSnapshot();
 
-  let liveCount = 0;
-  let snapshotCount = 0;
+  const fallbacks: RateKey[] = [];
   /** Run one upstream call, falling back to its snapshot value on any error. */
-  const attempt = async <T>(fetcher: (() => Promise<T>) | null, fallback: T): Promise<T> => {
+  const attempt = async <T>(
+    key: RateKey,
+    fetcher: (() => Promise<T>) | null,
+    fallback: T,
+  ): Promise<T> => {
     if (fetcher !== null) {
       try {
-        const value = await fetcher();
-        liveCount += 1;
-        return value;
+        return await fetcher();
       } catch {
         // Degrade quietly: a missing key, network failure, or schema change
         // must never take the app down. The bundle's `source` reports it.
       }
     }
-    snapshotCount += 1;
+    fallbacks.push(key);
     return fallback;
+  };
+
+  /** One auction feed; a failure leaves its terms to the other feed. */
+  const auctionFeed = async (
+    fetcher: typeof fetchRecentBillAuctions,
+  ): Promise<readonly BillAuction[]> => {
+    try {
+      return await fetcher({ fetchImpl, now });
+    } catch {
+      return [];
+    }
   };
 
   const hasKey = fredApiKey !== undefined && fredApiKey !== "";
@@ -68,25 +93,36 @@ export async function assembleRatesBundle(options: AssembleOptions = {}): Promis
     history: snapshot.data.history[name],
   });
 
-  const [sofr, effectiveFedFunds, threeMonth, sixMonth, mortgage30Year, auctions, yieldCurve] =
+  const [sofr, effectiveFedFunds, threeMonth, sixMonth, mortgage30Year, fiscalData, treasuryDirect, yieldCurve] =
     await Promise.all([
-      attempt(fredSeries(FRED_SERIES.sofr), snapshotSeries("sofr")),
-      attempt(fredSeries(FRED_SERIES.effectiveFedFunds), snapshotSeries("effectiveFedFunds")),
-      attempt(fredSeries(FRED_SERIES.tbill3Month), snapshotSeries("threeMonth")),
-      attempt(fredSeries(FRED_SERIES.tbill6Month), snapshotSeries("sixMonth")),
-      attempt(fredRate(FRED_SERIES.mortgage30Year), snapshot.data.mortgage30Year),
-      attempt(() => fetchRecentBillAuctions({ fetchImpl, now }), snapshot.data.auctions),
-      attempt(() => fetchParYieldCurve({ fetchImpl, now }), snapshot.data.yieldCurve),
+      attempt("sofr", fredSeries(FRED_SERIES.sofr), snapshotSeries("sofr")),
+      attempt("effectiveFedFunds", fredSeries(FRED_SERIES.effectiveFedFunds), snapshotSeries("effectiveFedFunds")),
+      attempt("threeMonth", fredSeries(FRED_SERIES.tbill3Month), snapshotSeries("threeMonth")),
+      attempt("sixMonth", fredSeries(FRED_SERIES.tbill6Month), snapshotSeries("sixMonth")),
+      attempt(
+        "mortgage30Year",
+        fredRate(FRED_SERIES.mortgage30Year),
+        snapshot.data.mortgage30Year,
+      ),
+      auctionFeed(fetchRecentBillAuctions),
+      auctionFeed(fetchTreasuryDirectBillAuctions),
+      attempt(
+        "yieldCurve",
+        () => fetchParYieldCurve({ fetchImpl, now }),
+        snapshot.data.yieldCurve,
+      ),
     ]);
 
-  const source: RatesSource =
-    snapshotCount === 0 ? "live" : liveCount === 0 ? "snapshot" : "mixed";
+  // Per term: the newer of the two feeds, and the snapshot only when it is
+  // newer than both or neither has the term.
+  const upstream = [...fiscalData, ...treasuryDirect];
+  const auctions = newestPerTerm(upstream, snapshot.data.auctions);
+  fallbacks.push(
+    ...BILL_TERMS.filter((term) => !upstream.includes(auctions.find((a) => a.term === term)!)),
+  );
 
-  return {
-    source,
-    // For a pure-snapshot bundle the honest fetch time is when the snapshot
-    // was captured, not when this function ran.
-    fetchedAt: source === "snapshot" ? snapshot.capturedAt : now().toISOString(),
+  const assembled = now();
+  const data: RatesData = {
     policy: { sofr: sofr.latest, effectiveFedFunds: effectiveFedFunds.latest },
     bills: { threeMonth: threeMonth.latest, sixMonth: sixMonth.latest },
     mortgage30Year,
@@ -98,5 +134,17 @@ export async function assembleRatesBundle(options: AssembleOptions = {}): Promis
       threeMonth: threeMonth.history,
       sixMonth: sixMonth.history,
     },
+  };
+  const stale = staleRates(data, assembled);
+  const source = describeSource(fallbacks, stale);
+  return {
+    ...data,
+    source,
+    fallbacks,
+    stale,
+    // For a pure-snapshot bundle the honest fetch time is when the snapshot
+    // was captured, not when this function ran.
+    fetchedAt: source === "snapshot" ? snapshot.capturedAt : assembled.toISOString(),
+    assembledAt: assembled.toISOString(),
   };
 }

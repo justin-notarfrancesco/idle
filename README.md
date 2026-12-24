@@ -1,55 +1,54 @@
 # Idle
 
-**Treasury automation for startups.** Cash sitting in a startup checking
+> **Idle is a made-up company.** The rates are real; the money isn't.
+
+**A treasury automation demo.** Cash sitting in a startup checking
 account earns roughly nothing while 13-week Treasury bills pay real yield —
 at today's rates, $2M of idle cash forgoes tens of thousands of dollars a
-year. Idle quantifies that number live and is building the tooling to act on
-it: T-bill ladders, maker-checker transfer controls, and an audit trail,
+year. The demo puts a number on that from current rates and simulates the
+tools to act on it: T-bill ladders, maker-checker transfer controls, and an
+audit trail,
 designed for the startup CFO rather than a bank's treasury desk.
 
 **Try the interactive demo: <https://idle-woad.vercel.app>** — no sign-up, no
 API keys. The demo runs on a sample company (Meridian Robotics) with a
-simulated ledger, priced from live market rates. Nothing in it moves real
+simulated ledger, priced from real market rates. Nothing in it moves real
 money.
 
-To join the early-access waitlist, sign up at
-[/waitlist](https://idle-woad.vercel.app/waitlist) — or email
-[justin@notar.nyc](mailto:justin@notar.nyc?subject=Idle%20early%20access).
+There is nothing to sign up for or buy: new accounts are closed and there is no
+checkout ([ADR-15](docs/decisions.md)).
 
-## Product status
+## Status
 
-Honest accounting of what's live versus what's in development:
-
-**Live today**
+**Built and working**
 
 - The interactive demo: live SOFR, fed funds, T-bill auction, and yield-curve
   data; a deterministic sample ledger; the full transfer state machine with
   dual approval and settlement; the T-bill ladder builder; yield-lost
   analytics on any balance you type.
-- All of the money math — it's the same code real balances will run on.
-- User accounts and the early-access waitlist (Clerk).
-- Organizations: create one, invite teammates by email, owner / admin /
+- All of the money math — it's the same code real balances would run on.
+- For accounts that already exist (Clerk): organizations with owner / admin /
   viewer roles (viewers are read-only), and an append-only, CSV-exportable
   audit log — who did what, when, from where. Each organization's ledger
   persists in Postgres, tenant-scoped by construction.
 - Read-only bank connections via Plaid: balances and transactions only, no
   money movement possible. The yield-lost counter and ladder planner run
-  against your actual cash; access tokens are encrypted at rest and
-  revocation is honored on every path. Runs against Plaid's sandbox
-  (labeled in-product) until counsel confirms the privacy footing for
-  production bank data.
+  against the connected balances; access tokens are encrypted at rest and
+  revocation is honored on every path. Runs only against Plaid's sandbox
+  (labeled in-product).
 
-**In development** (not live — the demo simulates these)
+**Simulated or not offered**
 
-- Real money movement, which requires a licensed partner and will not ship
-  before that footing exists.
+- Moving money and buying T-bills are simulated in the demo and don't exist
+  anywhere else.
+- Plans and prices are illustrative.
 
 ## What's real vs. what's simulated in the demo
 
 | Real                                                                                     | Simulated                                                                                         |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | SOFR and the effective fed funds rate, from [FRED](https://fred.stlouisfed.org)          | Meridian Robotics, the sample company, and everyone who works there                                 |
-| T-bill auction results (discount + investment rates, by CUSIP), from Treasury FiscalData | The double-entry ledger: ~6 months of deterministic history, seeded and stored in your browser      |
+| T-bill auction results (discount + investment rates, by CUSIP), from Treasury FiscalData and TreasuryDirect | The double-entry ledger: ~6 months of deterministic history, seeded and stored in your browser      |
 | The daily par yield curve, from treasury.gov                                             | Transfers and settlement — a state machine with a 2 PM ET cutoff, dual approval, and banking days   |
 | All the math: bond-equivalent yield, accrual, allocation, day-count conventions          | The "bank connection": a simulated network layer (add `?chaos=1` for a 20% failure rate)            |
 | The yield-lost figures — the real opportunity cost at today's rates                      | The demo clock: advance time to watch transfers settle and bills mature                             |
@@ -145,9 +144,9 @@ little as possible ([`lib/rates`](lib/rates)):
   from cache, refreshed in the background at most every 6 hours. Upstream
   traffic can't exceed that cadence no matter how much traffic the app takes.
 - **Degrade per value, never crash.** Every upstream call falls back
-  independently to a checked-in snapshot; the bundle reports `live`,
-  `mixed`, or `snapshot`, and the UI shows a banner plus per-figure "as of"
-  dates instead of pretending.
+  independently to a checked-in snapshot. Every value also has an age limit
+  matched to how often it is published, so data is only called live when it
+  is current, and the UI shows "as of" dates and marks what is out of date.
 
 ## Running locally — zero API keys
 
@@ -182,7 +181,7 @@ demo needs none of them.
 ## Stack & further reading
 
 Next.js App Router (Cache Components) · TypeScript strict · Tailwind +
-shadcn/ui · Zustand · Neon Postgres + Drizzle (customer ledger persistence;
+shadcn/ui · Zustand · Neon Postgres + Drizzle (workspace ledger persistence;
 the demo ledger stays seeded in-browser) · Vitest + fast-check · Playwright ·
 GitHub Actions · Vercel.
 
@@ -194,8 +193,8 @@ GitHub Actions · Vercel.
 
 ## License & disclaimer
 
-MIT. The demo simulates all money movement — Idle does not yet hold, move,
-or invest customer funds, and nothing in this repository or the demo is
+MIT. The demo simulates all money movement. Idle is a fictional company; it does
+not hold, move, or invest anyone's money, and nothing in this repository or the demo is
 investment advice. Not affiliated with or endorsed by any institution
 mentioned — including FRED and the U.S. Treasury, whose public data it
 consumes.

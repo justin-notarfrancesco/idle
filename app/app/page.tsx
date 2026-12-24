@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRightIcon, UsersIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import { BankConnectionsCard } from "@/components/bank/bank-connections-card";
 import { MoneyText } from "@/components/money-text";
 import { OrgInvitesCard } from "@/components/org-invites";
@@ -25,7 +25,7 @@ import { isBankDataConfigured, plaidEnv } from "@/lib/bank/plaid";
 import { getBankDataForOrg } from "@/lib/bank/server";
 import { getOrgContext } from "@/lib/orgs/server";
 import { can } from "@/lib/orgs/roles";
-import { getRatesBundle } from "@/lib/rates";
+import { getCurrentRatesBundle } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Overview · Idle" };
@@ -88,7 +88,7 @@ export default async function WorkspaceOverviewPage() {
   const orgId = context.active.orgId;
   const [bank, rates] = await Promise.all([
     getBankDataForOrg(orgId),
-    getRatesBundle(),
+    getCurrentRatesBundle(),
   ]);
   const insights = idleCashInsights(bank.items, bank.transactions, rates.auctions);
   const liveItems = bank.items.filter((item) => item.status !== "revoked");
@@ -202,9 +202,9 @@ export default async function WorkspaceOverviewPage() {
             <CardTitle>While you&apos;re setting up</CardTitle>
             <CardDescription>
               The interactive demo runs the full product — transfers, approvals,
-              settling T-bill ladders — on a sample company at live market
-              rates. Moving real money stays demo-only until a licensed partner
-              ships.
+              settling T-bill ladders — on a sample company at real market
+              rates. Idle is a fictional company, so nothing here moves real
+              money.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
@@ -214,13 +214,6 @@ export default async function WorkspaceOverviewPage() {
             >
               Explore the demo
               <ArrowRightIcon data-icon="inline-end" />
-            </Link>
-            <Link
-              href="/app/organization"
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-            >
-              <UsersIcon data-icon="inline-start" />
-              Invite your team
             </Link>
           </CardContent>
         </Card>

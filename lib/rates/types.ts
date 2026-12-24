@@ -7,8 +7,14 @@
  * instant this process pulled it from upstream — they are different things.
  */
 
-/** Where a bundle's numbers came from, in aggregate. */
-export type RatesSource = "live" | "snapshot" | "mixed";
+/**
+ * The state of a bundle's numbers, in aggregate (policy in freshness.ts):
+ * - `"live"`: every value came from upstream and is within its age limit
+ * - `"mixed"`: some values are out of date or from the snapshot
+ * - `"stale"`: upstreams answered, but nothing is within its age limit
+ * - `"snapshot"`: every value is from the checked-in snapshot
+ */
+export type RatesSource = "live" | "snapshot" | "mixed" | "stale";
 
 /** A single published rate: its value and the date it was observed. */
 export interface RateObservation {
@@ -28,6 +34,16 @@ export const BILL_TERMS = [
 ] as const;
 
 export type BillTerm = (typeof BILL_TERMS)[number];
+
+/** Names one independently published value; an auction is keyed by its term. */
+export type RateKey =
+  | "sofr"
+  | "effectiveFedFunds"
+  | "threeMonth"
+  | "sixMonth"
+  | "mortgage30Year"
+  | "yieldCurve"
+  | BillTerm;
 
 /** Most recent auction result for one bill term. */
 export interface BillAuction {
@@ -91,6 +107,12 @@ export interface RatesData {
  */
 export interface RatesBundle extends RatesData {
   readonly source: RatesSource;
+  /** Values served from the checked-in snapshot instead of an upstream. */
+  readonly fallbacks: readonly RateKey[];
+  /** Values older than their publication schedule allows (freshness.ts). */
+  readonly stale: readonly RateKey[];
   /** ISO instant the data was fetched (snapshot capture time on fallback). */
   readonly fetchedAt: string;
+  /** ISO instant this bundle was built, whatever its values came from. */
+  readonly assembledAt: string;
 }

@@ -13,7 +13,7 @@ Step-by-step playbooks. Each assumes you've read
 4. If routes/components/copy changed: `pnpm test:e2e` (against dev server
    is fine locally; CI re-runs against the prod build).
 5. If a locked decision changed: update `ARCHITECTURE.md` in the same PR.
-6. If marketing-facing: run the PR checklist in `docs/compliance.md`.
+6. If public copy changed: run the PR checklist in `docs/compliance.md`.
 7. PR to `main`; CI must be green. Don't merge with the db suite silently
    skipped if you touched persistent code.
 
@@ -47,7 +47,7 @@ Step-by-step playbooks. Each assumes you've read
    same PR.
 6. Update `components/site-footer.tsx` / nav if it should be linked, and
    add an e2e spec or extend an existing one.
-7. Marketing claims on the page must pass `docs/compliance.md`.
+7. Public pages carry `<FictionNotice>` and must pass `docs/compliance.md`.
 
 ## Add a server mutation (server action or route handler)
 
@@ -70,7 +70,8 @@ Follow the existing shape (`lib/orgs/actions.ts`, `lib/bank/actions.ts`):
 2. `grep -rn "<distinctive words of the old copy>" e2e/ docs/ README.md` —
    update pinned e2e assertions and any doc that quoted it.
 3. If the copy states a product capability, check it against
-   `docs/compliance.md` claim rules ("present tense means shipped").
+   `docs/compliance.md` claim rules ("present tense means built"). New public pages carry
+   `<FictionNotice>`.
 
 ## Add or change a plan entitlement
 
@@ -78,9 +79,9 @@ Follow the existing shape (`lib/orgs/actions.ts`, `lib/bank/actions.ts`):
    entitlement flag, and the pricing-page copy line, in one edit.
 2. Enforce server-side **where the action happens** (invite transaction,
    create action, export route, server component) — mirror in UI second.
-3. Mark the pricing copy "live" vs "coming soon" truthfully; the flag flips
-   only in the PR that ships the feature.
-4. Never gate the demo; Starter stays genuinely free.
+3. Mark the pricing copy "live" vs "not built" truthfully. Plans are
+   illustrative and can't be bought (ADR-15).
+4. Never gate the demo.
 5. Test at the service layer (`lib/billing/service.test.ts` pattern) and,
    for UI gates, e2e (`pricing.spec.ts`).
 

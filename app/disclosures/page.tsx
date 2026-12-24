@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckIcon, ClockIcon } from "lucide-react";
 import { LegalSection, LegalShell } from "@/components/legal-shell";
-import { SALES_EMAIL } from "@/lib/billing";
+import { CONTACT_EMAIL } from "@/lib/billing";
 
 /**
  * Product status and disclosures — the public rendering of
- * docs/compliance.md: exactly what is live versus simulated versus roadmap,
+ * docs/compliance.md: exactly what is real versus simulated versus not offered,
  * and the "not a bank / not FDIC insured / not advice" boundaries. Linked
  * from the site footer so no surface is more than one click from the honest
  * version. When product reality changes, this page changes in the same PR.
@@ -15,7 +15,7 @@ import { SALES_EMAIL } from "@/lib/billing";
 export const metadata: Metadata = {
   title: "Product status & disclosures · Idle",
   description:
-    "What Idle is today and what it is not: live features versus the simulated demo versus roadmap, and the disclosures that go with a treasury product — not a bank, not FDIC insured, not investment advice.",
+    "Idle is a fictional company. What in this demo is real, what is simulated, and what it is not: not a bank, not FDIC insured, not investment advice.",
 };
 
 function StatusRow({
@@ -46,17 +46,18 @@ function StatusRow({
 
 export default function DisclosuresPage() {
   return (
-    <LegalShell title="Product status & disclosures" updated="2026-07-18">
-      <LegalSection title="What Idle is today">
+    <LegalShell title="Product status & disclosures" updated="2026-12-24">
+      <LegalSection title="What Idle is">
         <p>
-          Idle is <b className="text-foreground">software</b>: treasury
-          analytics and record-keeping for startups, plus an interactive
-          demo on a sample company. Idle is{" "}
+          Idle is a <b className="text-foreground">fictional company</b>. This
+          website is a portfolio demo: treasury
+          software running on a sample company. There is no business behind
+          it, and it has no customers. Idle is{" "}
           <b className="text-foreground">
             not a bank, not a broker-dealer, not an investment adviser, and
             not a money transmitter or custodian
           </b>
-          . Today, Idle does not hold, move, or invest real money or
+          . Idle does not hold, move, or invest real money or
           securities for anyone. This page is kept in lockstep with the
           product; the engineering-facing version is a compliance document
           in the source repository (docs/compliance.md), summarized in the{" "}
@@ -64,16 +65,16 @@ export default function DisclosuresPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Live today">
+      <LegalSection title="Built and working">
         <ul className="!list-none !pl-0 !gap-2">
           <StatusRow
             live
             label="The interactive demo"
-            detail="the full product on Meridian Robotics, a sample company with a simulated ledger stored in your browser, priced from live public rates. Its transfers, settlements, and T-bill purchases are simulations; the “bank connection” is simulated and labeled as such."
+            detail="the full product on Meridian Robotics, a sample company with a simulated ledger stored in your browser, priced from real public rates. Its transfers, settlements, and T-bill purchases are simulations; the “bank connection” is simulated and labeled as such."
           />
           <StatusRow
             live
-            label="Live market data"
+            label="Real market data"
             detail="SOFR and the effective fed funds rate from FRED; T-bill auction results and the daily yield curve from the U.S. Treasury — each figure with its own “as of” date, degrading to a labeled snapshot if an upstream is down."
           />
           <StatusRow
@@ -84,27 +85,27 @@ export default function DisclosuresPage() {
           <StatusRow
             live
             label="Workspaces"
-            detail="accounts (waitlist-gated), organizations with roles and invitations, an append-only audit log, and subscription billing through Stripe."
+            detail="organizations with roles and an append-only audit log, for accounts that already exist. New accounts, invitations and purchases are closed. The billing code runs in Stripe's test mode."
           />
           <StatusRow
             live
             label="Read-only bank connections"
-            detail="via Plaid: balances and transactions only — no money movement, and none possible. Access tokens are encrypted at rest and revoking access at your bank cuts Idle off. Runs against Plaid's sandbox (and says so in-product) until counsel confirms the privacy footing for production bank data."
+            detail="via Plaid: balances and transactions only — no money movement, and none possible. Access tokens are encrypted at rest and revoking access at your bank cuts Idle off. Runs only against Plaid's sandbox, which uses made-up banks, and says so in-product."
           />
         </ul>
       </LegalSection>
 
-      <LegalSection title="Not live — and why">
+      <LegalSection title="Not offered — and why">
         <ul className="!list-none !pl-0 !gap-2">
           <StatusRow
             live={false}
-            label="Moving customer funds"
-            detail="requires a licensed partner (a BaaS/partner bank) or money-transmitter licensing. Will not ship before that footing exists."
+            label="Moving money"
+            detail="needs a bank partner or money-transmitter licensing. Idle has neither, so every transfer here is simulated."
           />
           <StatusRow
             live={false}
-            label="Purchasing T-bills for customers"
-            detail="requires a broker-dealer partner or registration. The ladder tool is planning math until then."
+            label="Buying T-bills"
+            detail="needs a broker-dealer. Every purchase here is simulated, and the ladder tool is planning math."
           />
           <StatusRow
             live={false}
@@ -155,16 +156,13 @@ export default function DisclosuresPage() {
 
       <LegalSection title="How we keep this honest">
         <p>
-          Two rules bind every public claim: features are described in the
-          present tense only when they are shipped and enforced in the
-          codebase (the <Link href="/pricing">pricing page</Link> marks each
-          one <i>live</i> or <i>coming soon</i>), and
-          &ldquo;simulated&rdquo; labels come off only in the release that
-          ships the real thing. How each claim maps to the product is laid
-          out in the <Link href="/docs">docs</Link>, and customers or
-          investors doing diligence can request access to the source
-          repository, where every claim on this page is checkable. Questions:{" "}
-          <a href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</a>. See also the{" "}
+          Three rules bind every public page: it says Idle is fictional,
+          features are described as working only when the code does them
+          (the <Link href="/pricing">pricing page</Link> marks the ones that
+          are <i>not built</i>), and anything simulated is labeled as
+          simulated. How it all works is laid out in the{" "}
+          <Link href="/docs">docs</Link>. Questions:{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. See also the{" "}
           <Link href="/legal/terms">Terms of Service</Link> and{" "}
           <Link href="/legal/privacy">Privacy Policy</Link>.
         </p>

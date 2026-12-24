@@ -11,8 +11,8 @@ import { getMembership } from "@/lib/orgs/service";
 /**
  * Audit log export — CSV over HTTP, and the enforcement point for the
  * export entitlement. The in-app "Export CSV" button downloads from here,
- * and the same URL works from scripts holding a session (API keys are on
- * the roadmap). Optional `kind` and `actor` query params mirror the
+ * and the same URL works from scripts holding a session (there are no API
+ * keys). Optional `kind` and `actor` query params mirror the
  * activity view's filters.
  *
  * Gate order: authentication, then membership (a non-member sees 404, not
@@ -50,7 +50,7 @@ export async function GET(
     return Response.json(
       {
         error:
-          "Audit log export is part of the Growth plan. See /pricing, or upgrade from the organization page.",
+          "Audit log export is part of the Growth plan, and plans can't be bought in this demo.",
       },
       { status: 403 },
     );

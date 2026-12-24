@@ -23,12 +23,14 @@ import { useLedger } from "@/components/use-ledger";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSeedRates } from "@/components/rates-provider";
 import { monthlyBurnCents } from "@/lib/analysis";
-import { demoNow, selectBalances, type SeedRates } from "@/lib/ledger";
+import { demoNow, selectBalances } from "@/lib/ledger";
 import { easternDate } from "@/lib/ledger/calendar";
 import { formatCents } from "@/lib/money";
 
-export function TBillLadder({ rates }: { rates: SeedRates }) {
+export function TBillLadder() {
+  const rates = useSeedRates();
   const router = useRouter();
   const { state, ready, health, recover } = useLedger(rates);
   const persona = usePersona();

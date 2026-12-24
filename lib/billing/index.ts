@@ -13,7 +13,7 @@ export {
   PLANS,
   PLAN_IDS,
   PRICING_TIERS,
-  SALES_EMAIL,
+  CONTACT_EMAIL,
   canCreateAnotherOrg,
   entitlementsFor,
   formatMonthlyPrice,
