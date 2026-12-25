@@ -30,6 +30,29 @@ test("landing page tells the whole story on one screen", async ({ page }) => {
   );
 });
 
+test("a balance typed before the page hydrates is kept and computed", async ({ page }) => {
+  // Hold every script back, as a slow connection would.
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await released;
+    await route.continue();
+  });
+
+  await page.goto("/", { waitUntil: "commit" });
+  const input = page.getByTestId("your-number-input");
+  await input.fill("2,500,000");
+  await expect(page.getByTestId("your-number-result")).toHaveCount(0);
+
+  release();
+  await expect(page.getByTestId("your-number-result")).toContainText(/\$\d/);
+  await expect(input).toHaveValue("2,500,000");
+
+  // And it is live from here on.
+  await input.fill("banana");
+  await expect(page.getByText(/Enter a dollar amount/)).toBeVisible();
+});
+
 test("Try the live demo lands on the dashboard with the 3-step tour", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("open-demo").click();

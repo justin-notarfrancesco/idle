@@ -10,9 +10,14 @@
  * amount in the app — so garbage is rejected by the money layer, not by an
  * ad-hoc regex here. Parse failures show a quiet hint and never clear what
  * the user typed.
+ *
+ * The input is uncontrolled on purpose. It is server-rendered, so on a slow
+ * connection people type before React hydrates; a controlled input would be
+ * reset to its initial value at that point, silently erasing the balance.
+ * Instead the DOM keeps the text and the mount effect picks it up.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon, LinkIcon } from "lucide-react";
 import { formatAsOf } from "@/components/as-of";
 import { MoneyText } from "@/components/money-text";
@@ -56,6 +61,13 @@ export function YourNumber({
 }) {
   const [input, setInput] = useState(initialInput);
   const [copied, setCopied] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Adopt whatever was typed before hydration.
+  useEffect(() => {
+    if (inputRef.current !== null) setInput(inputRef.current.value);
+  }, []);
+
   const parsed = useMemo(() => parseBalance(input), [input]);
 
   const lostCents =
@@ -86,7 +98,8 @@ export function YourNumber({
             $
           </span>
           <input
-            value={input}
+            ref={inputRef}
+            defaultValue={initialInput}
             onChange={(e) => setInput(e.target.value)}
             inputMode="decimal"
             placeholder="2,500,000"
