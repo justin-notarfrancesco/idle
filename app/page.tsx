@@ -97,7 +97,7 @@ export default async function LandingPage() {
 
 function Landing() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-background">
       <main className="flex-1">
         {/* ---- Hero (the aurora sits behind the header too, so the top of
              the page reads as one glowing field, not a flat nav bar). ---- */}
