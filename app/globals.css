@@ -188,6 +188,16 @@
   opacity: 0.18;
 }
 
+/* Safari 26+ ignores theme-color and colors the area beside the notch from the
+   body. On the landing page that has to match the top edge of the aurora, so
+   these are its rendered colors there. The page itself sits on bg-background. */
+body:has(.aurora) {
+  background-color: #c3d8f0;
+}
+.dark body:has(.aurora) {
+  background-color: #1a385c;
+}
+
 /* A hairline sheen that sweeps across the dashboard preview once on reveal. */
 .sheen {
   position: relative;
