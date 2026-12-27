@@ -10,8 +10,8 @@ import Link from "next/link";
 import { FICTION_NOTICE } from "@/components/fiction-notice";
 import { TrackedLink } from "@/components/track-link";
 
-// The public "how it's built" reference. The source repository is private,
-// so every surface that used to link the GitHub README points here instead.
+// The public "how it's built" reference, which links to the source
+// repository.
 export const DOCS_URL = "/docs";
 
 // Idle is fictional, so every call to action leads to the public demo. There

@@ -128,8 +128,11 @@ export interface PricingTier {
   readonly highlight?: boolean;
 }
 
-/** The contact address for the demo's author. */
-export const CONTACT_EMAIL = "justin@notar.nyc";
+/**
+ * Where to reach the demo's author. A page rather than an address, so no email
+ * is published here: notar.nyc reveals it after a spam check.
+ */
+export const CONTACT_URL = "https://notar.nyc/#contact";
 
 export const PRICING_TIERS: readonly PricingTier[] = [
   {
