@@ -7,7 +7,7 @@ import { FictionNotice } from "@/components/fiction-notice";
 import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CONTACT_EMAIL } from "@/lib/billing";
+import { CONTACT_URL } from "@/lib/billing";
 
 /**
  * The About page: that Idle is fictional, the idea it is built around, which
@@ -108,10 +108,10 @@ export default function AboutPage() {
                 Designed and built Idle as a portfolio project: product,
                 engineering and writing.{" "}
                 <a
-                  href={`mailto:${CONTACT_EMAIL}`}
+                  href={CONTACT_URL}
                   className="underline hover:text-foreground"
                 >
-                  {CONTACT_EMAIL}
+                  notar.nyc
                 </a>
               </p>
             </CardContent>
@@ -129,10 +129,10 @@ export default function AboutPage() {
             Build a T-bill ladder
           </Link>
           <a
-            href={`mailto:${CONTACT_EMAIL}?subject=Idle`}
+            href={CONTACT_URL}
             className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            Email me
+            Contact me
           </a>
         </section>
       </main>

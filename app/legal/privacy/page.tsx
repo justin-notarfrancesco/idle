@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalSection, LegalShell } from "@/components/legal-shell";
-import { CONTACT_EMAIL } from "@/lib/billing";
+import { CONTACT_URL } from "@/lib/billing";
 
 /**
  * Privacy Policy (the shell renders the fictional-company notice). The rule
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Privacy Policy" updated="2026-12-24">
+    <LegalShell title="Privacy Policy" updated="2026-12-26">
       <LegalSection title="1. The short version">
         <p>
           Idle is a fictional company, but this website is real and is run by
@@ -168,7 +168,7 @@ export default function PrivacyPage() {
       <LegalSection title="8. Your rights">
         <p>
           You can access, correct, export, or delete your personal data by
-          emailing <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          contacting me through <a href={CONTACT_URL}>notar.nyc</a>.
           Depending on where you live (e.g. the EU/EEA under GDPR,
           California under CCPA/CPRA) you may have specific statutory
           rights. It&apos;s your data, and you can have it or have it gone.
@@ -192,8 +192,8 @@ export default function PrivacyPage() {
           This site is not directed at children under 16, and
           I do not knowingly collect their data. Material changes to this
           policy will be announced on this page (and to account holders by
-          email) before taking effect. Questions or requests:{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. See also the{" "}
+          email) before taking effect. Questions or requests: contact
+          me through <a href={CONTACT_URL}>notar.nyc</a>. See also the{" "}
           <Link href="/legal/terms">Terms of Service</Link> and{" "}
           <Link href="/disclosures">product disclosures</Link>.
         </p>

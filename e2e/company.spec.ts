@@ -39,8 +39,28 @@ test("/docs covers status, the demo split, and source access", async ({ page }) 
     page.getByRole("heading", { name: "The demo: real vs. simulated" }),
   ).toBeVisible();
   await expect(page.getByText("Meridian Robotics, the sample company")).toBeVisible();
-  // The repo is private; the docs say so instead of linking a dead README.
-  await expect(page.getByText("The Idle codebase is private.")).toBeVisible();
+  // The repo is public; the docs link to it.
+  await expect(page.getByText("The Idle codebase is public")).toBeVisible();
+  await expect(page.getByRole("link", { name: "on GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/justin-notarfrancesco/idle",
+  );
+});
+
+test("contact links go to notar.nyc and no page publishes an email", async ({ page }) => {
+  for (const path of [
+    "/about",
+    "/disclosures",
+    "/docs",
+    "/legal/privacy",
+    "/legal/terms",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("link", { name: "notar.nyc" }).first(),
+    ).toHaveAttribute("href", "https://notar.nyc/#contact");
+    await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+  }
 });
 
 test("the footer routes to about and docs from any public page", async ({ page }) => {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalSection, LegalShell } from "@/components/legal-shell";
-import { CONTACT_EMAIL } from "@/lib/billing";
+import { CONTACT_URL } from "@/lib/billing";
 
 /**
  * Terms of Service (the shell renders the fictional-company notice). The
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalShell title="Terms of Service" updated="2026-12-24">
+    <LegalShell title="Terms of Service" updated="2026-12-26">
       <LegalSection title="1. Who runs this, and what these terms cover">
         <p>
           Idle is a fictional company. This website, the interactive demo, and
@@ -174,7 +174,7 @@ export default function TermsPage() {
           I may update these terms; material changes will be announced on
           this page (and, for account holders, by email) before they take
           effect. Continued use after the effective date is acceptance.
-          Questions: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          Questions: contact me through <a href={CONTACT_URL}>notar.nyc</a>.
         </p>
       </LegalSection>
     </LegalShell>

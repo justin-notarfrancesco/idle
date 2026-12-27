@@ -110,7 +110,7 @@ it resumes by itself if Treasury fixes it.
   fate (gate/dev-only/delete) is a decision for Justin — flag it, do
   not silently ship changes that depend on it.
 - Hardcoded identity: prod URLs point at `idle-woad.vercel.app`; the
-  contact is Justin's own address (`CONTACT_EMAIL` in
+  contact is a link to Justin's own site (`CONTACT_URL` in
   `lib/billing/plans.ts`); don't spread new hardcoded URLs.
 - `public/screenshot-dashboard-{light,dark}.png` predate the logo pass.
 - No `app/sitemap.ts` / `app/robots.ts` yet (planned; keep `/app`,
