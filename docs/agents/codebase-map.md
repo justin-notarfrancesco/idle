@@ -46,7 +46,7 @@ Two parallel app surfaces exist — don't confuse them:
 | `/app/organization` | `app/app/organization/page.tsx` | auth | Org settings, members, pending invites, plan (nothing can be bought) |
 | `/about` | `app/about/page.tsx` | public | That Idle is fictional, the idea, what's real, who made it |
 | `/pricing` | `app/pricing/page.tsx` | public | Illustrative; renders from `lib/billing/plans.ts` — never hardcode plan copy |
-| `/docs` | `app/docs/page.tsx` | public | Public "how it's built" docs (repo is private) — hardcoded TSX, does **not** render `docs/*.md` |
+| `/docs` | `app/docs/page.tsx` | public | Public "how it's built" docs (repo is public) — hardcoded TSX, does **not** render `docs/*.md` |
 | `/disclosures` | `app/disclosures/page.tsx` | public | Product status + required disclosures |
 | `/legal/terms`, `/legal/privacy` | `app/legal/*/page.tsx` | public | Carry the fictional-company notice; not reviewed by a lawyer |
 | `/share` | `app/share/page.tsx` | public | Shareable yield-lost card; **encodes cash amounts in query params** (why analytics strips query strings) |
@@ -142,7 +142,7 @@ Append-only tables (trigger-enforced — never try to UPDATE/DELETE):
 | Funnel analytics events | `components/analytics.tsx` (closed union) |
 | Demo seed data | `lib/ledger/seed.ts` (deterministic — tests/screenshots depend on it) |
 | The fictional-company notice | `components/fiction-notice.tsx` (one sentence, used everywhere) |
-| Contact email | `CONTACT_EMAIL` in `lib/billing/plans.ts` |
+| Contact link | `CONTACT_URL` in `lib/billing/plans.ts` |
 | Uptime probe URLs | `.github/workflows/uptime.yml` (`UPTIME_BASE_URL` fallback) |
 
 ## Search tips

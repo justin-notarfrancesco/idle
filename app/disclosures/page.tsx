@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckIcon, ClockIcon } from "lucide-react";
 import { LegalSection, LegalShell } from "@/components/legal-shell";
-import { CONTACT_EMAIL } from "@/lib/billing";
+import { CONTACT_URL } from "@/lib/billing";
 
 /**
  * Product status and disclosures — the public rendering of
@@ -46,7 +46,7 @@ function StatusRow({
 
 export default function DisclosuresPage() {
   return (
-    <LegalShell title="Product status & disclosures" updated="2026-12-24">
+    <LegalShell title="Product status & disclosures" updated="2026-12-26">
       <LegalSection title="What Idle is">
         <p>
           Idle is a <b className="text-foreground">fictional company</b>. This
@@ -161,8 +161,8 @@ export default function DisclosuresPage() {
           (the <Link href="/pricing">pricing page</Link> marks the ones that
           are <i>not built</i>), and anything simulated is labeled as
           simulated. How it all works is laid out in the{" "}
-          <Link href="/docs">docs</Link>. Questions:{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. See also the{" "}
+          <Link href="/docs">docs</Link>. Questions: contact me
+          through <a href={CONTACT_URL}>notar.nyc</a>. See also the{" "}
           <Link href="/legal/terms">Terms of Service</Link> and{" "}
           <Link href="/legal/privacy">Privacy Policy</Link>.
         </p>

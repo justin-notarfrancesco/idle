@@ -6,11 +6,11 @@ import { LogoMark } from "@/components/logo";
 import { FictionNotice } from "@/components/fiction-notice";
 import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
-import { CONTACT_EMAIL } from "@/lib/billing";
+import { CONTACT_URL } from "@/lib/billing";
 
 /**
  * The public documentation — the canonical "how it works and how it's built"
- * reference now that the source repository is private. Everything the README
+ * reference; the source repository is public too. Everything the README
  * used to tell the public lives here instead, under the same honesty rules
  * as every other surface: Idle is fictional and says so, present tense means
  * built, and the demo's simulations are labeled as simulations.
@@ -451,11 +451,13 @@ export default function DocsPage() {
 
           <DocsSection id="source" title="Source access">
             <p>
-              The Idle codebase is private. For access to
-              the repository, including the architecture decision records,
-              email{" "}
-              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Every
-              technical claim in these docs is checkable against it.
+              The Idle codebase is public{" "}
+              <a href="https://github.com/justin-notarfrancesco/idle">
+                on GitHub
+              </a>
+              , including the architecture decision records. Every technical
+              claim in these docs is checkable against it. Questions: contact me
+              through <a href={CONTACT_URL}>notar.nyc</a>.
             </p>
           </DocsSection>
         </article>
